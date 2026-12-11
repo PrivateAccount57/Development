@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rhythm">
+<meta name="theme-color" content="#2f5d50">
+<title>Life Rhythm</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'">
+<style id="css">
+/* Layout: header with capacity control, tabbed views (Today, Week, Patterns, Set up); cards in an auto-fit grid. */
+:root{
+  --paper:#f3f4f0; --panel:#ffffff; --ink:#1c2826; --muted:#5b6966; --line:#dde2db;
+  --accent:#2f5d50; --accent-soft:#e2ebe6; --good:#2f7d4f; --warn:#a85d17;
+  --font-display:"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-body:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#131918; --panel:#1b2321; --ink:#e7ece9; --muted:#9aa8a4; --line:#2c3634;
+    --accent:#86c2ad; --accent-soft:#21332d; --good:#6cc08d; --warn:#e0a060; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131918; --panel:#1b2321; --ink:#e7ece9; --muted:#9aa8a4; --line:#2c3634;
+  --accent:#86c2ad; --accent-soft:#21332d; --good:#6cc08d; --warn:#e0a060; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 20px 64px;display:grid;gap:18px}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;margin:0;text-wrap:balance;line-height:1.2}
+h1{font-size:30px}
+h2{font-size:22px}
+h3{font-size:17px;font-family:var(--font-body);font-weight:700}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.status{font-size:12.5px;color:var(--muted);padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.cap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cap button{all:unset;cursor:pointer;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel);display:grid;gap:2px}
+.cap button:focus-visible,.tier:focus-visible,.tabs a:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cap button b{font-size:15px}
+.cap button span{font-size:12.5px;color:var(--muted)}
+.cap button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.daynav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:6px 12px;background:var(--panel);font-size:13.5px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn[disabled]{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+.btn.danger{color:var(--warn);border-color:var(--warn)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs a{padding:10px 14px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:2.5px solid transparent;white-space:nowrap}
+.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.two{display:grid;gap:14px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@media (max-width:820px){.two{grid-template-columns:1fr}}
+@media (max-width:520px){.cap{grid-template-columns:repeat(3,minmax(0,1fr))}.cap button{padding:10px}.cap button span{display:none}.wrap{padding:16px 16px 48px}h1{font-size:25px}}
+.score{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.score .big{font-family:var(--font-display);font-size:34px;font-variant-numeric:tabular-nums}
+.pillar{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 14px 14px 18px;position:relative;display:grid;gap:10px}
+.pillar::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:5px;border-radius:0 4px 4px 0;background:var(--pc)}
+.phead{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.chip{font-size:11.5px;font-weight:700;letter-spacing:.02em;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.chip.warn{background:transparent;border:1px solid var(--warn);color:var(--warn)}
+.chip.good{background:transparent;border:1px solid var(--good);color:var(--good)}
+.chip.quiet{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.tiers{display:grid;gap:6px}
+.tier{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;font-size:13.5px}
+.tier .lbl{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);min-width:64px;padding-top:1px}
+.tier .sug{grid-column:2;font-size:11.5px;font-weight:700;color:var(--accent)}
+.tier.suggested{border-style:dashed;border-color:var(--accent)}
+.tier.done{background:var(--pc);border-color:var(--pc);color:#fff}
+.tier.done .lbl,.tier.done .sug{color:#fff}
+.tier:hover{border-color:var(--pc)}
+.sugg{display:grid;gap:10px}
+.sugg .item{border-left:3px solid var(--accent);padding:4px 0 4px 12px;display:grid;gap:6px}
+.sugg .item b{font-size:14.5px}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+input[type=text],input[type=number],input[type=date],textarea,select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+textarea{min-height:70px;resize:vertical}
+.bar{height:9px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--pc)}
+.prow{display:grid;grid-template-columns:150px 1fr 70px;gap:12px;align-items:center;font-size:14px}
+@media (max-width:520px){.prow{grid-template-columns:110px 1fr 56px}}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.modes{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.modes button{all:unset;cursor:pointer;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:2px}
+.modes button span{font-size:12.5px;color:var(--muted)}
+.modes button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.modes button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.weekgrid{overflow-x:auto}
+.weekgrid table{border-collapse:collapse;width:100%;min-width:460px;font-size:13px}
+.weekgrid th,.weekgrid td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}
+.weekgrid th:first-child,.weekgrid td:first-child{text-align:left}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line)}
+.heat{display:grid;gap:3px;align-items:center;overflow-x:auto}
+.heat .cell{aspect-ratio:1;border-radius:3px;min-width:7px}
+.heat .rl{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px}
+.chartbox{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);font-size:12px;padding:6px 8px;border-radius:7px;white-space:nowrap;display:none;z-index:2}
+.insights{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.insights li{padding-left:14px;border-left:3px solid var(--line)}
+.big3{display:grid;gap:8px}
+.big3 .row{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+.big3 input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.pedit{display:grid;gap:10px;border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.pedit .r{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.checks{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px}
+.checks label{display:flex;gap:6px;align-items:center}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.txlist{display:grid;gap:0}
+.txrow{display:grid;grid-template-columns:90px 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.txrow .amt{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.txrow .in{color:var(--good)}
+.x{all:unset;cursor:pointer;color:var(--muted);padding:2px 6px;border-radius:6px;font-size:13px}
+.x:hover,.x:focus-visible{color:var(--warn);outline:1px solid var(--warn)}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .v{font-family:var(--font-display);font-size:26px;font-variant-numeric:tabular-nums}
+.over i{background:var(--warn)!important}
+.planbox{border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:10px;padding:10px 12px;display:grid;gap:6px;background:var(--paper)}
+.planbox .pk{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.planbox b{font-size:14.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.idea{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline}
+.linkbtn{all:unset;cursor:pointer;color:var(--accent);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.days{display:flex;gap:5px;flex-wrap:wrap}
+.days button{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1.5px solid var(--line);font-weight:700;font-size:13px;color:var(--muted)}
+.days button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.days button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.weekset{display:grid;gap:8px}
+.wrow{display:grid;grid-template-columns:100px 1fr auto;gap:10px;align-items:center}
+@media (max-width:520px){.wrow{grid-template-columns:1fr auto}.wrow input[type=text]{grid-column:1/-1;order:3}}
+.pillar.off{opacity:.75}
+details summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
+.resting summary{color:var(--muted)}
+tr.now td{background:var(--accent-soft);font-weight:600}
+.goal{border-top:5px solid var(--pc)}
+.libnav{display:flex;gap:6px;flex-wrap:wrap}
+.libnav button{all:unset;cursor:pointer;padding:8px 14px;border:1.5px solid var(--line);border-radius:999px;font-weight:650;font-size:14px;background:var(--panel)}
+.libnav button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.libnav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scards{display:grid;gap:10px;margin-top:10px}
+.scard{border:1px solid var(--line);border-left:5px solid var(--pc);border-radius:12px;padding:12px 14px;display:grid;gap:6px;background:var(--panel)}
+.scard.quiet{opacity:.8}
+.scard .pk,.book .pk{font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.scard b{font-size:16px;line-height:1.35}
+.books{display:grid;gap:8px;margin-top:8px}
+.book{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper)}
+.book .bt{font-weight:600;font-size:14.5px}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+details.theme{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--panel)}
+details.theme[open]{display:grid;gap:8px}
+.note{font-size:13px;color:var(--muted);background:var(--accent-soft);border-radius:10px;padding:10px 12px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script id="state" type="application/json">{"v": 2, "practice": {"themes": [], "reflections": [], "supervision": []}, "reading": {"streams": [{"id": "s-faith", "name": "Faith reading", "pillar": "faith"}, {"id": "s-prof", "name": "Professional reading", "pillar": "practice", "practice": true}, {"id": "s-biz", "name": "Business research", "pillar": "business"}, {"id": "s-int", "name": "Just for interest", "pillar": ""}], "books": []}, "savedAt": 0, "name": "", "week": [{"label": "", "light": false}, {"label": "", "light": false}, {"label": "", "light": false}, {"label": "", "light": false}, {"label": "", "light": false}, {"label": "", "light": false}, {"label": "", "light": false}], "pillars": [{"id": "faith", "name": "Faith", "color": "#b88a22", "floor": "Two minutes of prayer or one verse", "standard": "15 minutes of reading and prayer", "stretch": "Unhurried study, worship or journalling (30 minutes or more)", "target": 6, "days": [1, 1, 1, 1, 1, 1, 1], "when": "morning", "restorative": false, "pause": false, "ideas": {"1": ["Two-minute prayer before you get up", "Read one verse and carry it through the day", "Pray for one person by name", "Listen to one worship song with full attention"], "2": ["Read a short passage slowly, twice", "Journal: what stood out, and what it asks of me", "Next step in your study plan (see Goals)", "Pray through a psalm"], "3": ["Read a whole chapter in context, unhurried", "30 minutes of worship and prayer", "Write out what you are learning in your own words", "Share something you learned with someone"]}}, {"id": "family", "name": "Family", "color": "#c2506a", "floor": "One undistracted check-in with each child", "standard": "A shared meal or 30 minutes phones-down time together", "stretch": "A planned outing or family evening", "target": 5, "days": [1, 1, 1, 1, 1, 1, 1], "when": "evening", "restorative": false, "pause": false, "ideas": {"1": ["Ask each child one real question, and listen", "One meal together, phones away", "Send a kind message to someone in the family"], "2": ["30 minutes doing what they choose", "Cook something together", "A walk together"], "3": ["Plan a weekend outing", "Film or games night", "One-to-one time with each child"]}}, {"id": "business", "name": "Business", "color": "#7a4fb0", "floor": "10 minutes: capture one idea or reply to one lead", "standard": "45-minute focus block", "stretch": "90-minute deep work block, or publish a piece", "target": 4, "days": [1, 1, 1, 1, 1, 1, 1], "when": "evening", "restorative": false, "pause": false, "ideas": {"1": ["Capture one idea in your notes", "Reply to one enquiry or comment", "Save one example for future content"], "2": ["45 minutes on the website", "Draft one post", "Work on a case study section", "Tidy one admin task: invoices or records"], "3": ["90-minute deep work block", "Publish a piece", "Contact three potential clients or partners"]}}, {"id": "practice", "name": "Learning and practice", "color": "#23968a", "floor": "Read for 10 minutes from your current book", "standard": "Read a chapter and note how it applies to your work", "stretch": "A course module, webinar or longer reflection", "target": 3, "days": [1, 1, 1, 1, 1, 1, 1], "when": "evening", "restorative": false, "pause": false, "ideas": {"1": ["Read for 10 minutes from your current book", "Note one thing worth taking to supervision", "Re-read one section of your ethical framework"], "2": ["Read a chapter, then write three lines on how it applies", "Write an anonymised reflection on a recent session", "Listen to one podcast episode and note one takeaway"], "3": ["Complete a CPD module or webinar", "Write a longer reflection linking theory to practice", "Prepare thoroughly for supervision"]}}, {"id": "money", "name": "Finances", "color": "#c46a2b", "floor": "Log today's spending (two minutes)", "standard": "Log spending and check this month's budget", "stretch": "Money session: bills, savings, invoices and receipts", "target": 4, "days": [1, 1, 1, 1, 1, 1, 1], "when": "evening", "restorative": false, "pause": false, "ideas": {"1": ["Log today's spending", "Check your balance", "Move a small amount to savings"], "2": ["Check this month's budget against spending", "Cancel one subscription you do not use", "Plan the week's food shop"], "3": ["Full money session: bills, savings and receipts", "Review savings goals", "Sort business invoices and receipts"]}}, {"id": "rest", "name": "Fitness and rest", "color": "#5a9638", "floor": "10 minutes on the walking pad, or a screen-free rest", "standard": "Today's training session, or 20 to 30 minutes of movement", "stretch": "A longer session, plus an early night", "target": 5, "days": [1, 1, 1, 1, 1, 1, 1], "when": "any", "restorative": true, "pause": false, "ideas": {"1": ["10 minutes on the walking pad", "A stretch break away from screens", "Lights out 30 minutes earlier"], "2": ["Today's session from your training plan (see Goals)", "Skipping: 10 rounds of 1 minute on, 1 minute off", "Strength: 20 minutes with hand weights"], "3": ["The long session from your training plan", "Training session plus an early night", "A longer walk outdoors"]}}], "plans": [], "days": {}, "weeks": {}, "defaultMode": "steady"}</script>
+<script id="appjs">
+(function(){
+"use strict";
+var LS = "life-rhythm-state";
+var TIERS = ["", "Floor", "Standard", "Stretch"];
+var MODES = {
+  build:{name:"Build", factor:1, text:"Full weekly targets. For weeks with room to push."},
+  steady:{name:"Steady", factor:0.8, text:"80% of targets. Your normal working week."},
+  recover:{name:"Recover", factor:0.6, text:"60% of targets. Floors still count; rest is the priority."}
+};
+var CAPS = [null,
+  {name:"Low", text:"Floors only. Rest counts as progress."},
+  {name:"Steady", text:"Standard on what matters most today."},
+  {name:"Strong", text:"Stretch on one thing, standard on the rest."}
+];
+var COLOURS = ["#b88a22","#c2506a","#3a6db3","#7a4fb0","#23968a","#5a9638","#c46a2b","#5c6f86"];
+var DAYNAMES = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+
+/* ---------- state ---------- */
+var state;
+try { state = JSON.parse(document.getElementById("state").textContent); } catch(e) { state = {v:1,pillars:[],days:{},weeks:{}}; }
+try {
+  var ls = JSON.parse(localStorage.getItem(LS) || "null");
+  if (ls && ls.savedAt && ls.savedAt > (state.savedAt || 0)) state = ls;
+} catch(e) {}
+state.days = state.days || {}; state.weeks = state.weeks || {}; state.defaultMode = state.defaultMode || "steady";
+if(!state.money) state.money = {
+  categories: [
+    {id:"home", name:"Rent or mortgage", budget:0, biz:false},
+    {id:"bills", name:"Bills and utilities", budget:0, biz:false},
+    {id:"food", name:"Food and groceries", budget:0, biz:false},
+    {id:"transport", name:"Transport", budget:0, biz:false},
+    {id:"children", name:"Children", budget:0, biz:false},
+    {id:"giving", name:"Giving and tithe", budget:0, biz:false},
+    {id:"personal", name:"Personal and treats", budget:0, biz:false},
+    {id:"savings", name:"Savings", budget:0, biz:false},
+    {id:"bizcost", name:"Business expenses", budget:0, biz:true}
+  ],
+  tx: [], goals: [], lastBackup: 0
+};
+/* ---------- migration (old backups and new fields) ---------- */
+function migrate(st){
+  st.v = 2;
+  st.days = st.days || {}; st.weeks = st.weeks || {}; st.defaultMode = st.defaultMode || "steady";
+  st.name = st.name || "";
+  if(!Array.isArray(st.week) || st.week.length !== 7) st.week = [0,1,2,3,4,5,6].map(function(){ return {label:"", light:false}; });
+  st.plans = Array.isArray(st.plans) ? st.plans : [];
+  /* older dashboards kept reading as a simple list: convert it to the bookshelf */
+  if(Array.isArray(st.reading)){
+    var oldList = st.reading;
+    st.reading = {streams:[{id:"s-faith",name:"Faith reading",pillar:"faith"},{id:"s-prof",name:"Professional reading",pillar:"practice",practice:true},{id:"s-biz",name:"Business research",pillar:"business"},{id:"s-int",name:"Just for interest",pillar:""}], books:[]};
+    oldList.forEach(function(r, i){
+      if(!r || !r.title) return;
+      var research = !!(r.stance || (r.speaks && r.speaks.length) || (r.used && r.used.length) || /theory|report|paper/i.test(r.type || ""));
+      var st0 = /^read$/i.test(r.status || "") ? "done" : /^reading$/i.test(r.status || "") ? "reading" : "shelf";
+      st.reading.books.push({id:"b" + (r.id || i), t:r.title + (r.author ? ", " + r.author : ""), stream: research ? "s-biz" : "s-int", kind:"Read", status:st0, own:true, added:"2026-12-01",
+        finished:r.finished || "", year:r.year || "", stance:r.stance || "", speaks:r.speaks || [], usedFor:r.used || [], argues:r.argues || "", changed:r.changed || "", answer:r.answer || ""});
+    });
+  }
+  if(!st.practice) st.practice = {themes:[], reflections:[], supervision:[]};
+  st.practice.themes = st.practice.themes || []; st.practice.reflections = st.practice.reflections || []; st.practice.supervision = st.practice.supervision || [];
+  if(!st.reading) st.reading = {streams:[{id:"s-faith",name:"Faith reading",pillar:"faith"},{id:"s-prof",name:"Professional reading",pillar:"practice",practice:true},{id:"s-biz",name:"Business research",pillar:"business"},{id:"s-int",name:"Just for interest",pillar:""}], books:[]};
+  st.reading.books = st.reading.books || [];
+  (st.pillars || []).forEach(function(p){
+    if(!Array.isArray(p.days) || p.days.length !== 7) p.days = p.weekdaysOnly ? [1,1,1,1,1,0,0] : [1,1,1,1,1,1,1];
+    delete p.weekdaysOnly;
+    if(!p.when) p.when = "any";
+    if(p.pause == null) p.pause = /work/i.test(p.id + " " + p.name);
+    if(!p.ideas) p.ideas = p.bank || {"1":[], "2":[], "3":[]};
+    delete p.bank;
+  });
+  if(st.money){
+    (st.money.tx || []).forEach(function(t){ if(t.type === "in" && t.cat !== "income") t.cat = "bizincome"; });
+  }
+  return st;
+}
+migrate(state);
+
+var M = state.money;
+
+/* ---------- dates ---------- */
+function pad(n){ return String(n).padStart(2,"0"); }
+function keyOf(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function parseKey(k){ var p=k.split("-").map(Number); return new Date(p[0],p[1]-1,p[2]); }
+function addDays(k,n){ var d=parseKey(k); d.setDate(d.getDate()+n); return keyOf(d); }
+function wdIndex(k){ return (parseKey(k).getDay()+6)%7; } /* Monday = 0 */
+function mondayOf(k){ return addDays(k, -wdIndex(k)); }
+function isWeekend(k){ return wdIndex(k) >= 5; }
+function fmtDay(k, opts){ return parseKey(k).toLocaleDateString("en-GB", opts || {weekday:"long", day:"numeric", month:"long"}); }
+var TODAY = keyOf(new Date());
+var viewDay = TODAY;
+var viewWeek = mondayOf(TODAY);
+
+/* ---------- accessors ---------- */
+function getWeek(m){
+  if(!state.weeks[m]){
+    var prev = state.weeks[addDays(m,-7)];
+    return {mode: prev ? prev.mode : state.defaultMode, big3:[{t:"",d:false},{t:"",d:false},{t:"",d:false}], review:{energy:"",drain:"",change:""}, _virtual:true};
+  }
+  return state.weeks[m];
+}
+function ensureWeek(m){ if(!state.weeks[m]){ var w=getWeek(m); delete w._virtual; state.weeks[m]=w; } return state.weeks[m]; }
+function getDay(k){ return state.days[k] || {capacity:0, done:{}, win:"", block:"", skip:{}, type:""}; }
+function ensureDay(k){ if(!state.days[k]) state.days[k] = {capacity:0, done:{}, win:"", block:"", skip:{}, type:""}; var d = state.days[k]; d.skip = d.skip || {}; return d; }
+function dayType(k){ var d = getDay(k); if(d.type) return d.type; return state.week[wdIndex(k)].light ? "light" : "normal"; }
+function scheduled(p,k){ return !!p.days[wdIndex(k)]; }
+function applies(p,k){
+  if(!scheduled(p,k)) return false;
+  var d = getDay(k);
+  if(d.skip && d.skip[p.id]) return false;
+  if(dayType(k) === "off" && p.pause) return false;
+  return true;
+}
+function whyNot(p,k){
+  var d = getDay(k);
+  if(!scheduled(p,k)) return "Not scheduled on "+DAYNAMES[wdIndex(k)]+"s";
+  if(d.skip && d.skip[p.id]) return "Moved to another day";
+  if(dayType(k) === "off" && p.pause) return "Day off: paused";
+  return "";
+}
+function weekDays(m){ var a=[]; for(var i=0;i<7;i++) a.push(addDays(m,i)); return a; }
+function target(p,m){
+  var avail = weekDays(m).filter(function(x){ return scheduled(p,x) && !(getDay(x).type === "off" && p.pause); }).length;
+  if(!avail) return 0;
+  var f = MODES[getWeek(m).mode].factor;
+  return Math.max(1, Math.min(avail, Math.ceil(Math.min(p.target, avail) * f)));
+}
+function keptIn(p, keys){ var n=0; keys.forEach(function(k){ if((getDay(k).done[p.id]||0)>0) n++; }); return n; }
+
+/* ---------- plan engine ---------- */
+function planFor(k){
+  var day = getDay(k), cap = day.capacity;
+  if(!cap) return null;
+  var m = mondayOf(k), days = weekDays(m), idx = wdIndex(k);
+  var before = days.slice(0, idx);
+  var yest = getDay(addDays(k,-1));
+  var rows = state.pillars.map(function(p){
+    if(!applies(p,k)) return {p:p, tier:0, urg:-9, reason:whyNot(p,k)};
+    var kept = keptIn(p, before);
+    var t = target(p,m);
+    var left = days.slice(idx).filter(function(x){ return applies(p,x); }).length || 1;
+    var need = t - kept;
+    var urg = Math.min(need / left, 1.5);
+    var reason = "";
+    if(need <= 0){ reason = "Weekly target met"; }
+    else if(urg >= 1){ reason = "Needed every remaining day"; }
+    else if(urg >= 0.6){ reason = "Behind pace"; }
+    if(yest.capacity && !(yest.done[p.id]>0) && applies(p, addDays(k,-1)) && need > 0){ urg += 0.35; reason = reason || "Slipped yesterday"; }
+    var lightDay = dayType(k) === "light"; if(p.restorative && (cap === 1 || lightDay)){ urg += 2; reason = cap === 1 ? "Low day: rest is the work" : "Lighter day: rest first"; }
+    return {p:p, kept:kept, target:t, need:need, urg:urg, reason:reason};
+  });
+  var order = rows.filter(function(r){ return r.urg > -9; }).sort(function(a,b){ return b.urg - a.urg; });
+  order.forEach(function(r, i){
+    if(cap === 1){ r.tier = r.p.restorative ? 2 : (r.need <= 0 ? 0 : 1); }
+    else if(cap === 2){ r.tier = i < 3 ? 2 : 1; if(r.need <= 0 && i >= 3) r.tier = 0; }
+    else { r.tier = i === 0 ? 3 : (i < 4 ? 2 : 1); }
+  });
+  if(dayType(k) === "light") order.forEach(function(r){ r.tier = Math.min(r.tier, r.p.restorative ? 2 : 1); });
+  var map = {}; rows.forEach(function(r){ map[r.p.id] = r; });
+  map._order = order.map(function(r){ return r.p.id; });
+  return map;
+}
+function scoreFor(k){
+  var plan = planFor(k); if(!plan) return null;
+  var day = getDay(k), planPts = 0, donePts = 0, met = 0, needed = 0, kept = 0, applicable = 0;
+  state.pillars.forEach(function(p){
+    var r = plan[p.id]; var d = day.done[p.id] || 0;
+    if(applies(p,k)) { applicable++; if(d>0) kept++; }
+    planPts += r.tier; donePts += Math.min(d, Math.max(r.tier, d));
+    if(r.tier > 0){ needed++; if(d >= r.tier) met++; }
+  });
+  var credited = 0;
+  state.pillars.forEach(function(p){ var r=plan[p.id]; var d=day.done[p.id]||0; credited += Math.min(d, r.tier) ; });
+  var pct = planPts ? Math.round(100 * credited / planPts) : 100;
+  return {pct:pct, planPts:planPts, donePts:donePts, extra:Math.max(0, donePts - credited), met:met, needed:needed, kept:kept, applicable:applicable};
+}
+
+/* ---------- suggestions ---------- */
+function recentCheckins(k, n){
+  var out = [], d = k;
+  for(var i=0; i<60 && out.length<n; i++){ var x = getDay(d); if(x.capacity) out.push({k:d, day:x}); d = addDays(d,-1); }
+  return out;
+}
+function suggestions(k){
+  var s = [], day = getDay(k), m = mondayOf(k), wk = getWeek(m);
+  if(k === TODAY && state.week.every(function(w){ return !w.label; })){
+    s.push({t:"Set up your week", b:"Tell the dashboard which days are office, placement, family or rest days, and which areas belong on which days. Two minutes, and every suggestion fits your real week.", act:{label:"Set up my week", fn:function(){ go("setup"); }}});
+  }
+  if(!day.capacity){
+    s.push({t:"Start by setting today's capacity", b:"Be honest rather than ambitious. The plan below adjusts to what you actually have, and a Low day done well still moves every goal forward."});
+  }
+  var rec = recentCheckins(k, 5);
+  var lows = rec.filter(function(r){ return r.day.capacity === 1; }).length;
+  if(lows >= 3 && wk.mode !== "recover"){
+    s.push({t:"Consider a Recover week", b:"Capacity has been Low on "+lows+" of your last "+rec.length+" check-ins. Lowering targets now protects the habits instead of breaking them.", act:{label:"Switch this week to Recover", fn:function(){ ensureWeek(m).mode="recover"; save(); render(); }}});
+  }
+  if(rec.length >= 4 && lows === 0 && wk.mode !== "build"){
+    var metAll = rec.filter(function(r){ var sc = scoreFor(r.k); return sc && sc.pct >= 90; }).length;
+    if(metAll >= 4) s.push({t:"You are ready to push", b:"You have met your plan on "+metAll+" of your last "+rec.length+" check-ins without a Low day. Build mode raises this week's targets to full.", act:{label:"Switch this week to Build", fn:function(){ ensureWeek(m).mode="build"; save(); render(); }}});
+  }
+  var plan = planFor(k);
+  if(plan){
+    var top = plan._order[0] ? plan[plan._order[0]] : null;
+    if(top && top.reason && top.need > 0 && !(day.done[top.p.id] > 0)){
+      s.push({t:"Lead with "+top.p.name, b:top.reason+": "+top.kept+" of "+top.target+" this week. Today's suggestion: "+top.p[["","floor","standard","stretch"][top.tier||1]]+"."});
+    }
+    if(day.capacity === 3){
+      var anyStretch = weekDays(m).some(function(x){ var d=getDay(x).done; return Object.keys(d).some(function(id){ return d[id] === 3; }); });
+      if(!anyStretch && top) s.push({t:"Use the strong day", b:"No stretch yet this week. One stretch on "+top.p.name+" today is enough; do not try to stretch everything."});
+    }
+    var y = addDays(k,-1), yd = getDay(y);
+    if(yd.capacity){
+      var slipped = state.pillars.filter(function(p){ return applies(p,y) && !(yd.done[p.id]>0) && p.id !== (top && top.p.id); });
+      if(slipped.length && slipped.length <= 3){
+        s.push({t:"Never miss twice", b:slipped.map(function(p){return p.name;}).join(", ")+(slipped.length>1?" slipped":" slipped")+" yesterday. The floor version today keeps the thread unbroken."});
+      }
+    }
+  }
+  var all = Object.keys(state.days).filter(function(x){ return state.days[x].capacity; });
+  if(all.length >= 10){
+    var sums=[0,0,0,0,0,0,0], cnt=[0,0,0,0,0,0,0];
+    all.forEach(function(x){ var i=wdIndex(x); sums[i]+=state.days[x].capacity; cnt[i]++; });
+    var lowI=-1, lowV=9;
+    for(var i=0;i<7;i++){ if(cnt[i]>=2){ var a=sums[i]/cnt[i]; if(a<lowV){lowV=a;lowI=i;} } }
+    if(lowI >= 0 && lowV < 2 && wdIndex(k) === lowI){
+      s.push({t:DAYNAMES[lowI]+"s tend to run low", b:"Your average capacity on "+DAYNAMES[lowI]+"s is "+lowV.toFixed(1)+" out of 3. Keep today's commitments light and protect the evening."});
+    }
+  }
+  var lastM = addDays(m,-7), lw = state.weeks[lastM];
+  if(wdIndex(k) <= 1 && Object.keys(state.days).some(function(x){ return x >= lastM && x < m; }) && !(lw && (lw.review.energy || lw.review.drain || lw.review.change))){
+    s.push({t:"Review last week", b:"Two minutes on what gave you energy and what drained you is where the learning comes from.", act:{label:"Open last week", fn:function(){ viewWeek = lastM; go("week"); }}});
+  }
+  if(wdIndex(k) === 6 && k === TODAY){
+    s.push({t:"Sunday set-up", b:"Choose next week's big three and its mode before Monday arrives.", act:{label:"Plan next week", fn:function(){ viewWeek = addDays(m,7); go("week"); }}});
+  }
+  if(k === TODAY){
+    var mk = TODAY.slice(0,7), dim = new Date(parseKey(TODAY).getFullYear(), parseKey(TODAY).getMonth()+1, 0).getDate();
+    var dayOfMonth = parseKey(TODAY).getDate(), daysLeft = dim - dayOfMonth;
+    var monthShare = dayOfMonth / dim;
+    var hot = M.categories.filter(function(c){ return c.budget > 0 && c.id !== "savings"; }).map(function(c){ return {c:c, spent:spentIn(c.id, mk)}; })
+      .filter(function(x){ return x.spent / x.c.budget >= Math.max(0.9, monthShare + 0.2); })
+      .sort(function(a,b){ return b.spent/b.c.budget - a.spent/a.c.budget; });
+    if(hot.length){
+      var x = hot[0];
+      s.push({t:x.c.name+" is running ahead of budget", b:money(x.spent)+" of "+money(x.c.budget)+" used ("+Math.round(100*x.spent/x.c.budget)+"%) with "+daysLeft+" days of the month left.", act:{label:"Open Money", fn:function(){ go("money"); }}});
+    }
+    var lastTx = M.tx.reduce(function(a,t){ return t.date > a ? t.date : a; }, "");
+    if(M.tx.length && lastTx && lastTx < addDays(TODAY,-4)){
+      s.push({t:"Catch up on spending", b:"Nothing logged since "+fmtDay(lastTx,{weekday:"long",day:"numeric",month:"short"})+". Five minutes with your banking app now saves a harder catch-up later.", act:{label:"Log spending", fn:function(){ go("money"); }}});
+    }
+    var age = backupAge(), n = Object.keys(state.days).length;
+    if(n >= 3 && (age === null || age >= 7)){
+      s.push({t:"Download a backup", b:"Your data lives only in this browser. Clearing browsing data would erase it. Save a backup file somewhere safe.", act:{label:"Download backup", fn:downloadBackup}});
+    }
+  }
+  return s.slice(0,5);
+}
+
+/* ---------- money ---------- */
+function money(v){ var neg = v < 0; v = Math.abs(v); return (neg?"-":"") + "£" + v.toLocaleString("en-GB",{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function spentIn(cat, monthKey){ return M.tx.reduce(function(a,t){ return a + (t.cat===cat && t.type==="out" && t.date.slice(0,7)===monthKey ? t.amount : 0); }, 0); }
+function taxYearOf(k){ var d = parseKey(k), y = d.getFullYear(); var start = new Date(y,3,6); return d >= start ? y : y-1; } /* UK tax year starts 6 April */
+var viewMonth = TODAY.slice(0,7);
+function monthLabel(mk){ var p = mk.split("-").map(Number); return new Date(p[0],p[1]-1,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"}); }
+function shiftMonth(mk, n){ var p = mk.split("-").map(Number); var d = new Date(p[0], p[1]-1+n, 1); return d.getFullYear()+"-"+pad(d.getMonth()+1); }
+function catName(id){ var c = M.categories.filter(function(x){ return x.id===id; })[0]; return c ? c.name : (id==="income" ? "Income" : id==="bizincome" ? "Business income" : "Uncategorised"); }
+
+function viewMoney(){
+  var frag = document.createDocumentFragment(), mk = viewMonth;
+  frag.append(h("div", {class:"daynav"},
+    h("button", {class:"btn", type:"button", onclick:function(){ viewMonth = shiftMonth(viewMonth,-1); render(); }, text:"Previous month"}),
+    h("h2", {text:monthLabel(mk)}),
+    h("button", {class:"btn", type:"button", disabled: mk >= TODAY.slice(0,7), onclick:function(){ viewMonth = shiftMonth(viewMonth,1); render(); }, text:"Next month"}),
+    mk !== TODAY.slice(0,7) ? h("button", {class:"btn", type:"button", onclick:function(){ viewMonth = TODAY.slice(0,7); render(); }, text:"This month"}) : null));
+
+  var inMonth = M.tx.filter(function(t){ return t.date.slice(0,7) === mk; });
+  var income = inMonth.filter(function(t){ return t.type==="in"; }).reduce(function(a,t){ return a+t.amount; },0);
+  var out = inMonth.filter(function(t){ return t.type==="out" && t.cat!=="savings"; }).reduce(function(a,t){ return a+t.amount; },0);
+  var saved = inMonth.filter(function(t){ return t.type==="out" && t.cat==="savings"; }).reduce(function(a,t){ return a+t.amount; },0);
+  var budgetTotal = M.categories.filter(function(c){ return c.id!=="savings"; }).reduce(function(a,c){ return a+(+c.budget||0); },0);
+  frag.append(h("div", {class:"kpis"},
+    h("div", {class:"kpi"}, h("div", {class:"small muted", text:"Money in"}), h("div", {class:"v", text:money(income)})),
+    h("div", {class:"kpi"}, h("div", {class:"small muted", text:"Spent"}), h("div", {class:"v", text:money(out)}), budgetTotal ? h("div", {class:"small muted", text:"of "+money(budgetTotal)+" budgeted"}) : null),
+    h("div", {class:"kpi"}, h("div", {class:"small muted", text:"Put into savings"}), h("div", {class:"v", text:money(saved)})),
+    h("div", {class:"kpi"}, h("div", {class:"small muted", text:"Left after spending and saving"}), h("div", {class:"v", style: income-out-saved < 0 ? "color:var(--warn)" : "", text:money(income-out-saved)}))));
+
+  /* add transaction */
+  var f = {type:"out", date: mk === TODAY.slice(0,7) ? TODAY : mk+"-01", amount:"", cat:(M.categories[0]||{}).id||"", note:""};
+  var msg = h("span", {class:"small muted"});
+  var catSel = h("select", {id:"tx-cat"});
+  function fillCats(){
+    catSel.textContent = "";
+    var opts = f.type === "in" ? [["income","Income (salary, other)"],["bizincome","Business income"]] : M.categories.map(function(c){ return [c.id, c.name]; });
+    opts.forEach(function(o){ catSel.append(h("option", {value:o[0], text:o[1]})); });
+    f.cat = opts.length ? opts[0][0] : "";
+  }
+  fillCats();
+  catSel.addEventListener("change", function(e){ f.cat = e.target.value; });
+  var amt = h("input", {type:"number", id:"tx-amt", min:"0", step:"0.01", inputmode:"decimal", placeholder:"0.00", oninput:function(e){ f.amount = e.target.value; }});
+  var typeSel = h("select", {id:"tx-type", onchange:function(e){ f.type = e.target.value; fillCats(); }}, h("option",{value:"out",text:"Money out"}), h("option",{value:"in",text:"Money in"}));
+  var form = h("div", {class:"panel", style:"display:grid;gap:10px"}, h("h3", {text:"Log a transaction"}),
+    h("div", {class:"form"},
+      h("label", {class:"f", for:"tx-type"}, "Type", typeSel),
+      h("label", {class:"f", for:"tx-date"}, "Date", h("input", {type:"date", id:"tx-date", value:f.date, max:TODAY, oninput:function(e){ f.date = e.target.value; }})),
+      h("label", {class:"f", for:"tx-amt"}, "Amount (£)", amt),
+      h("label", {class:"f", for:"tx-cat"}, "Category", catSel),
+      h("label", {class:"f", for:"tx-note", style:"grid-column:span 2"}, "Note (optional)", h("input", {type:"text", id:"tx-note", placeholder:"e.g. Weekly shop", oninput:function(e){ f.note = e.target.value; }})),
+      h("div", null, h("button", {class:"btn primary", type:"button", onclick:function(){
+        var a = Math.round(parseFloat(f.amount) * 100) / 100;
+        if(!(a > 0)){ msg.textContent = "Enter an amount above zero."; amt.focus(); return; }
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date)){ msg.textContent = "Choose a date."; return; }
+        M.tx.push({id:"t"+Date.now().toString(36), date:f.date, amount:a, cat:f.cat, type:f.type, note:f.note.trim()});
+        var d = ensureDay(f.date); if(!(d.done.money > 0) && state.pillars.some(function(p){return p.id==="money";})) d.done.money = 1;
+        viewMonth = f.date.slice(0,7); save(); render();
+      }, text:"Add"}))),
+    msg,
+    h("div", {class:"small muted", text:"Logging anything counts as today's Finances floor."}));
+
+  /* budget vs actual */
+  var dim = new Date(+mk.slice(0,4), +mk.slice(5,7), 0).getDate();
+  var share = mk === TODAY.slice(0,7) ? parseKey(TODAY).getDate()/dim : (mk < TODAY.slice(0,7) ? 1 : 0);
+  var bud = h("div", {class:"panel", style:"display:grid;gap:12px"}, h("h3", {text:"Budget against spending"}));
+  var anyBudget = M.categories.some(function(c){ return c.budget > 0; });
+  if(!anyBudget) bud.append(h("div", {class:"note", text:"Set a monthly budget for each category in Set up to see how each one is tracking."}));
+  M.categories.forEach(function(c){
+    var sp = spentIn(c.id, mk);
+    if(!c.budget && !sp) return;
+    var pct = c.budget ? Math.min(100, Math.round(100*sp/c.budget)) : 100;
+    var over = c.budget && c.id !== "savings" && sp/c.budget > share + 0.15;
+    bud.append(h("div", {class:"prow"+(over?" over":""), style:"--pc:"+(c.biz ? "#7a4fb0" : "var(--accent)")},
+      h("span", {text:c.name}), h("div", {class:"bar", role:"img", "aria-label":money(sp)+" of "+money(c.budget)}, h("i", {style:"width:"+pct+"%"})),
+      h("span", {class:"num small", text: c.budget ? Math.round(100*sp/c.budget)+"%" : money(sp)})));
+  });
+  if(share > 0 && share < 1) bud.append(h("div", {class:"small muted", text:Math.round(share*100)+"% of the month has passed. Orange bars are running well ahead of that."}));
+  frag.append(h("div", {class:"two"}, form, bud));
+
+  /* goals and TEP */
+  var goals = h("div", {class:"panel", style:"display:grid;gap:12px;align-content:start"}, h("h3", {text:"Savings goals"}));
+  M.goals.forEach(function(g, i){
+    var pct = g.target ? Math.min(100, Math.round(100*g.saved/g.target)) : 0;
+    var addId = "g-add-"+i, addVal = {v:""};
+    goals.append(h("div", {style:"display:grid;gap:6px"},
+      h("div", {class:"phead"}, h("b", {text:g.name}), h("span", {class:"small muted num", text:money(g.saved)+" of "+money(g.target)})),
+      h("div", {class:"bar", style:"--pc:var(--good)"}, h("i", {style:"width:"+pct+"%"})),
+      h("div", {style:"display:flex;gap:8px;align-items:center;flex-wrap:wrap"},
+        h("input", {type:"number", id:addId, "aria-label":"Amount to add to "+g.name, step:"0.01", placeholder:"Amount", style:"max-width:130px", oninput:function(e){ addVal.v = e.target.value; }}),
+        h("button", {class:"btn", type:"button", onclick:function(){ var a=parseFloat(addVal.v); if(!a) return; g.saved = Math.round((g.saved + a)*100)/100; save(); render(); }, text:"Add to goal"}),
+        h("button", {class:"x", type:"button", "aria-label":"Remove goal "+g.name, onclick:function(){ M.goals.splice(i,1); save(); render(); }, text:"Remove"}))));
+  });
+  var ng = {name:"", target:""};
+  goals.append(h("div", {class:"form"},
+    h("label", {class:"f", for:"g-name"}, "New goal", h("input", {type:"text", id:"g-name", placeholder:"e.g. Emergency fund", oninput:function(e){ ng.name=e.target.value; }})),
+    h("label", {class:"f", for:"g-target"}, "Target (£)", h("input", {type:"number", id:"g-target", min:"0", step:"0.01", oninput:function(e){ ng.target=e.target.value; }})),
+    h("div", null, h("button", {class:"btn", type:"button", onclick:function(){ var t=parseFloat(ng.target); if(!ng.name.trim() || !(t>0)) return; M.goals.push({name:ng.name.trim(), target:t, saved:0}); save(); render(); }, text:"Add goal"}))));
+
+  var ty = taxYearOf(TODAY);
+  var tyStart = ty+"-04-06", tyEnd = (ty+1)+"-04-05";
+  var tepIn = M.tx.filter(function(t){ return t.cat==="bizincome" && t.date>=tyStart && t.date<=tyEnd; }).reduce(function(a,t){ return a+t.amount; },0);
+  var bizIds = M.categories.filter(function(c){ return c.biz; }).map(function(c){ return c.id; });
+  var tepOut = M.tx.filter(function(t){ return t.type==="out" && bizIds.indexOf(t.cat)>=0 && t.date>=tyStart && t.date<=tyEnd; }).reduce(function(a,t){ return a+t.amount; },0);
+  var tep = h("div", {class:"panel", style:"display:grid;gap:10px;align-content:start"},
+    h("h3", {text:"Business, tax year "+ty+" to "+String(ty+1).slice(2)}),
+    h("div", {class:"small muted", text:"6 April "+ty+" to 5 April "+(ty+1)+". Kept separate so self-assessment is easier."}),
+    h("div", {class:"kpis"},
+      h("div", {class:"kpi"}, h("div", {class:"small muted", text:"Income"}), h("div", {class:"v", text:money(tepIn)})),
+      h("div", {class:"kpi"}, h("div", {class:"small muted", text:"Expenses"}), h("div", {class:"v", text:money(tepOut)})),
+      h("div", {class:"kpi"}, h("div", {class:"small muted", text:"Profit before tax"}), h("div", {class:"v", text:money(tepIn-tepOut)}))),
+    h("div", {class:"small muted", text:"A running record only, not tax advice. Keep receipts alongside it."}));
+  frag.append(h("div", {class:"two"}, goals, tep));
+
+  /* transactions */
+  var list = h("div", {class:"txlist"});
+  inMonth.slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; }).forEach(function(t){
+    list.append(h("div", {class:"txrow"},
+      h("span", {class:"muted", text:fmtDay(t.date,{day:"numeric",month:"short"})}),
+      h("span", null, catName(t.cat), t.note ? h("span", {class:"muted", text:" · "+t.note}) : null),
+      h("span", {class:"amt"+(t.type==="in"?" in":""), text:(t.type==="in"?"+":"")+money(t.amount)}),
+      h("button", {class:"x", type:"button", "aria-label":"Delete this transaction", onclick:function(){ M.tx = M.tx.filter(function(x){ return x.id!==t.id; }); save(); render(); }, text:"Delete"})));
+  });
+  frag.append(h("div", {class:"panel"}, h("h3", {text:"Transactions in "+monthLabel(mk), style:"margin-bottom:6px"}),
+    inMonth.length ? list : h("div", {class:"muted small", text:"Nothing logged this month yet."})));
+  return frag;
+}
+
+/* ---------- saving ---------- */
+/* Everything stays in this browser on this device. Nothing is sent anywhere. */
+var statusEl = null, statusText = "";
+var storageOK = (function(){ try { localStorage.setItem(LS+"-test","1"); localStorage.removeItem(LS+"-test"); return true; } catch(e){ return false; } })();
+function backupAge(){ return M.lastBackup ? Math.floor((Date.now() - M.lastBackup) / 86400000) : null; }
+function baseStatus(){
+  if(!storageOK) return "Not saving: this browser is blocking storage. Use Download backup before closing.";
+  var a = backupAge();
+  return "Saved on this device · " + (a === null ? "no backup yet" : a === 0 ? "backed up today" : "last backup " + a + (a===1?" day":" days") + " ago");
+}
+function setStatus(t){ statusText = t; if(statusEl) statusEl.textContent = t; }
+function save(){
+  state.savedAt = Date.now();
+  if(storageOK){ try { localStorage.setItem(LS, JSON.stringify(state)); } catch(e) { setStatus("Could not save. Storage may be full: download a backup now."); return; } }
+  setStatus(baseStatus());
+}
+function downloadBackup(){
+  M.lastBackup = Date.now(); save();
+  var blob = new Blob([JSON.stringify(state, null, 1)], {type:"application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "life-rhythm-backup-" + TODAY + ".json";
+  document.body.append(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  render();
+}
+var restoreMsg = "";
+function restoreBackup(file, msgEl){
+  var r = new FileReader();
+  r.onload = function(){
+    try {
+      var d = JSON.parse(r.result);
+      if(!d || !Array.isArray(d.pillars)) throw new Error("bad");
+      if(d.starter){
+        state.pillars = d.pillars; state.plans = d.plans || state.plans || [];
+        if(d.name) state.name = d.name;
+        if(Array.isArray(d.week) && d.week.some(function(w){ return w.label; })) state.week = d.week;
+        migrate(state);
+        /* carry history over from older area names */
+        var alias = {fitness:"rest", exercise:"rest", movement:"rest", counselling:"counsel", business:"tep", practice:"counsel", work:null};
+        var ids = state.pillars.map(function(p){ return p.id; });
+        Object.keys(state.days).forEach(function(dk){ var dn = state.days[dk].done || {}; Object.keys(dn).forEach(function(id){ if(ids.indexOf(id) < 0 && alias[id] && ids.indexOf(alias[id]) >= 0){ dn[alias[id]] = Math.max(dn[alias[id]] || 0, dn[id]); } }); });
+        if(d.reading){ var smap = {"s-biz":"s-tep", "s-prof":"s-counsel"}; state.reading.books.forEach(function(b){ if(smap[b.stream] && (d.reading.streams || []).some(function(x){ return x.id === smap[b.stream]; })) b.stream = smap[b.stream]; });
+          state.reading.streams = d.reading.streams || state.reading.streams; var have = state.reading.books.map(function(b){ return b.t.toLowerCase(); }); (d.reading.books || []).forEach(function(b){ if(have.indexOf(b.t.toLowerCase()) < 0) state.reading.books.push(b); }); }
+        if(d.practice){ var tn = state.practice.themes.map(function(t){ return t.id; }); (d.practice.themes || []).forEach(function(t){ if(tn.indexOf(t.id) < 0) state.practice.themes.push(t); }); }
+        migrate(state); M = state.money; restoreMsg = "Your areas and goals are loaded. Your history was kept."; save(); render(); return;
+      }
+      if(typeof d.days !== "object") throw new Error("bad");
+      state = migrate(d); restoreMsg = "Backup restored.";
+      if(!state.money) state.money = {categories:[], tx:[], goals:[], lastBackup:0};
+      M = state.money; save(); render();
+    } catch(e){ msgEl.textContent = "That file is not a Life Rhythm backup."; }
+  };
+  r.readAsText(file);
+}
+statusText = baseStatus();
+
+/* ---------- dom helper ---------- */
+function h(tag, props){
+  var el = document.createElement(tag);
+  if(props) Object.keys(props).forEach(function(k){
+    var v = props[k]; if(v == null || v === false) return;
+    if(k === "class") el.className = v;
+    else if(k === "style") el.setAttribute("style", v);
+    else if(k === "text") el.textContent = v;
+    else if(k.slice(0,2) === "on") el.addEventListener(k.slice(2), v);
+    else if(k === "value" || k === "checked" || k === "disabled") el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  });
+  for(var i=2;i<arguments.length;i++) add(el, arguments[i]);
+  return el;
+}
+function add(el, c){ if(c == null || c === false) return; if(Array.isArray(c)) { c.forEach(function(x){ add(el,x); }); return; } el.append(c instanceof Node ? c : document.createTextNode(String(c))); }
+var SVGNS = "http://www.w3.org/2000/svg";
+function s(tag, attrs){ var el = document.createElementNS(SVGNS, tag); Object.keys(attrs||{}).forEach(function(k){ el.setAttribute(k, attrs[k]); }); return el; }
+
+/* ---------- routing ---------- */
+var TABS = [["today","Today"],["week","This week"],["library","Library"],["money","Money"],["patterns","Patterns"],["setup","Set up"]];
+function current(){ var t = (location.hash || "").slice(1); return TABS.some(function(x){ return x[0]===t; }) ? t : "today"; }
+function go(t){ if(location.hash === "#"+t) render(); else location.hash = t; }
+window.addEventListener("hashchange", render);
+
+/* ---------- goal plans ---------- */
+var RUN_A = [
+  "8 rounds of: run 1 minute, walk 90 seconds",
+  "7 rounds of: run 90 seconds, walk 90 seconds",
+  "6 rounds of: run 2 minutes, walk 90 seconds",
+  "5 rounds of: run 3 minutes, walk 90 seconds",
+  "4 rounds of: run 5 minutes, walk 2 minutes",
+  "3 rounds of: run 8 minutes, walk 2 minutes",
+  "2 rounds of: run 12 minutes, walk 2 minutes",
+  "run 20 minutes without stopping, at a slow, chatty pace",
+  "run 25 to 30 minutes without stopping"
+];
+var STRENGTH = "20 minutes with hand weights: squats, reverse lunges, calf raises, glute bridges and a plank. 2 to 3 rounds.";
+var LEVELS = [["0","New to running, or returning after a long break"],["1","I can run about 10 minutes"],["2","I can run about 30 minutes"]];
+var KINDS = ["Read","Do","Watch","Listen"];
+var STATUS = ["To do","In progress","Done"];
+function daysBetween(a,b){ return Math.round((parseKey(b) - parseKey(a)) / 86400000); }
+function planById(id){ return state.plans.filter(function(x){ return x.id === id; })[0]; }
+function pillarById(id){ return state.pillars.filter(function(x){ return x.id === id; })[0]; }
+function plansFor(pid){ return state.plans.filter(function(x){ return x.pillar === pid; }); }
+
+function runWeeks(pl){
+  var start = mondayOf(pl.start);
+  var W = Math.max(1, Math.floor(daysBetween(start, pl.end) / 7) + 1);
+  var a = RUN_A.slice([0,4,9][+pl.level] || 0);
+  var weeks = [];
+  var aUse = a.slice(0, Math.max(0, Math.min(a.length, W - 1)));
+  aUse.forEach(function(t){
+    var d = "5 minutes brisk walk, then " + t + ". 5 minutes walking to finish.";
+    weeks.push({phase:"Building up", sessions:[
+      {k:"r1", n:"Run 1", d:d, tier:2}, {k:"r2", n:"Run 2", d:d, tier:2}, {k:"r3", n:"Run 3", d:d, tier:3},
+      {k:"st", n:"Strength", d:STRENGTH, tier:2, optional:true}]});
+  });
+  var L = +pl.level === 2 ? 35 : 30, n = 0;
+  for(var w = weeks.length; w < W - 1; w++){
+    n++;
+    var rec = n % 4 === 0;
+    var lg = rec ? Math.max(25, L - 10) : L;
+    if(!rec) L = Math.min(70, L + 5);
+    var easy = Math.min(40, 24 + n);
+    var intervals = n % 2 === 0 && !rec;
+    weeks.push({phase: rec ? "Lighter week" : "Building distance", sessions:[
+      {k:"r1", n:"Easy run", d:"Easy run, " + (rec ? easy - 5 : easy) + " minutes, at a pace where you could chat.", tier:2},
+      {k:"r2", n: intervals ? "Intervals" : "Easy run", d: intervals ? "5 minutes easy, then 6 rounds of 2 minutes brisk and 2 minutes easy, then 5 minutes easy." : "Easy run, " + (rec ? 20 : easy) + " minutes.", tier:2},
+      {k:"r3", n:"Long run", d:"Long run, " + lg + " minutes, slow and steady. Walk breaks are fine.", tier:3},
+      {k:"st", n:"Strength", d:STRENGTH, tier:2, optional:true}]});
+  }
+  weeks.push({phase:"Race week", sessions:[
+    {k:"r1", n:"Easy run", d:"Easy 20 minutes, with 4 short relaxed strides near the end.", tier:2},
+    {k:"r2", n:"Shake-out", d:"Easy 15 minutes, two days before the race.", tier:1},
+    {k:"r3", n:"10k day", d:"Your 10k. Start slower than feels right, and enjoy it.", tier:3}]});
+  var warn = "";
+  if(W - 1 - aUse.length < 6) warn = "This is tight for a 10k from your starting point. A later date, or a 5k on the way, would be kinder on your body.";
+  if(aUse.length < a.length) warn = "There is not enough time to build up gradually from this starting point. Move the target date later, or aim for 5k first.";
+  return {weeks:weeks, warn:warn, W:W};
+}
+function runStatus(pl, k){
+  var R = runWeeks(pl);
+  var wi = Math.floor(daysBetween(mondayOf(pl.start), mondayOf(k)) / 7);
+  if(wi < 0) return {before:true, R:R};
+  if(wi >= R.weeks.length) return {after:true, R:R};
+  var wk = R.weeks[wi];
+  pl.done = pl.done || {};
+  var left = wk.sessions.filter(function(s){ return !pl.done[wi + "-" + s.k]; });
+  var main = left.filter(function(s){ return !s.optional; });
+  var next = main[0] || left[0] || null;
+  var daysLeft = weekDays(mondayOf(k)).filter(function(x){ return x >= k && pl.days.indexOf(wdIndex(x)) >= 0; }).length;
+  return {R:R, wi:wi, wk:wk, next:next, mainLeft:main.length, daysLeft:daysLeft, today: pl.days.indexOf(wdIndex(k)) >= 0};
+}
+function runProgress(pl){
+  var R = runWeeks(pl), wi = Math.floor(daysBetween(mondayOf(pl.start), mondayOf(TODAY)) / 7), due = 0, done = 0;
+  R.weeks.forEach(function(w, i){ w.sessions.forEach(function(s){ if(s.optional) return; if(i < wi) due++; if(pl.done && pl.done[i + "-" + s.k]) done++; }); });
+  if(wi >= 0 && wi < R.weeks.length) R.weeks[wi].sessions.forEach(function(s){ if(!s.optional && pl.done && pl.done[wi + "-" + s.k]) due++; });
+  return {done:done, due:due, total:R.weeks.reduce(function(a,w){ return a + w.sessions.filter(function(s){ return !s.optional; }).length; }, 0), wi:wi, R:R};
+}
+function markDone(pid, k, tier){ var d = ensureDay(k); d.done[pid] = Math.max(d.done[pid] || 0, tier); }
+function stepsOf(pl){ return (pl.steps || []).filter(function(x){ return x.trim(); }); }
+
+/* The box inside an area card that says what the plan asks for next */
+function planBoxes(p, k){
+  return plansFor(p.id).map(function(pl){
+    var box = h("div", {class:"planbox"});
+    if(pl.type === "run"){
+      var st = runStatus(pl, k);
+      box.append(h("div", {class:"pk", text:pl.title}));
+      if(st.before){ box.append(h("div", {class:"small", text:"Starts on " + fmtDay(mondayOf(pl.start)) + "."})); return box; }
+      if(st.after){ box.append(h("div", {class:"small", text:"Plan finished. Well done."})); return box; }
+      box.append(h("div", {class:"small muted", text:"Week " + (st.wi + 1) + " of " + st.R.weeks.length + " · " + st.wk.phase + " · " + st.mainLeft + " main session" + (st.mainLeft === 1 ? "" : "s") + " left this week"}));
+      if(!st.next){ box.append(h("div", {class:"small", text:"This week's sessions are done. Rest, or a walking pad walk, counts."})); return box; }
+      var flex = !st.today && st.mainLeft > 0 ? (st.mainLeft >= st.daysLeft ? "Not a planned run day, but you are behind: today could be one." : "Not a planned run day. Fine to do it today if it suits you better.") : "";
+      box.append(h("b", {text:st.next.n}), h("div", {class:"small", text:st.next.d}), flex ? h("div", {class:"small muted", text:flex}) : null,
+        h("div", {class:"row"},
+          h("button", {class:"btn primary", type:"button", onclick:function(){ pl.done = pl.done || {}; pl.done[st.wi + "-" + st.next.k] = k; markDone(p.id, k, st.next.tier); save(); render(); }, text:"Done"}),
+          h("button", {class:"btn", type:"button", onclick:function(){ markDone(p.id, k, 1); save(); render(); }, text:"Easier today: 20-minute walk"})));
+      return box;
+    }
+    if(pl.type === "course"){
+      var steps = stepsOf(pl);
+      box.append(h("div", {class:"pk", text:pl.title}));
+      if(pl.current > pl.lessons){ box.append(h("div", {class:"small", text:"Course complete. Choose what comes next in Goals."})); return box; }
+      var step = steps[pl.step] || steps[0] || "Continue the lesson";
+      box.append(h("div", {class:"small muted", text:"Lesson " + pl.current + " of " + pl.lessons + " · step " + (Math.min(pl.step, steps.length - 1) + 1) + " of " + steps.length}),
+        h("b", {text:step}),
+        h("div", {class:"row"},
+          h("button", {class:"btn primary", type:"button", onclick:function(){ pl.step++; if(pl.step >= steps.length){ pl.step = 0; pl.current++; } markDone(p.id, k, 2); save(); render(); }, text:"Done, next step"}),
+          pl.step > 0 ? h("button", {class:"btn", type:"button", onclick:function(){ pl.step--; save(); render(); }, text:"Back a step"}) : null));
+      return box;
+    }
+    if(pl.type === "list"){
+      var items = pl.items || [];
+      var cur = items.filter(function(i){ return i.status === 1; })[0] || items.filter(function(i){ return i.status === 0; })[0];
+      if(!cur) return null;
+      box.append(h("div", {class:"pk", text:pl.title}));
+      box.append(h("b", {text:cur.kind + ": " + cur.t}), h("div", {class:"row"},
+        h("button", {class:"btn primary", type:"button", onclick:function(){ cur.status = 1; markDone(p.id, k, 2); save(); render(); }, text:"Did some today"}),
+        h("button", {class:"btn", type:"button", onclick:function(){ cur.status = 2; markDone(p.id, k, 2); save(); render(); }, text:"Finished it"})));
+      return box;
+    }
+    return box;
+  });
+}
+
+/* ---------- Goals tab ---------- */
+var newPlan = {type:"custom", pillar:""};
+function viewGoals(types, withAdd, heading){
+  var frag = document.createDocumentFragment();
+  if(heading) frag.append(h("h2", {text:heading}));
+  if(withAdd) frag.append(h("div", {class:"note", text:"Goals turn an area into a plan: a training plan, a study course worked through step by step, or a list of things to read and do. Today then shows the next step inside that area, and you choose when to do it."}));
+  var shown = state.plans.filter(function(pl){ return !types || types.indexOf(pl.type) >= 0; });
+  if(!shown.length) frag.append(h("div", {class:"panel muted", text: withAdd ? "No goals yet. Add one below." : "Nothing set up here yet."}));
+  state.plans.forEach(function(pl, idx){
+    if(types && types.indexOf(pl.type) < 0) return;
+    var p = pillarById(pl.pillar);
+    var panel = h("div", {class:"panel goal", style:"--pc:" + (p ? p.color : "var(--accent)") + ";display:grid;gap:12px"});
+    var areaSel = h("select", {id:"pa-" + pl.id, onchange:function(e){ pl.pillar = e.target.value; save(); render(); }}, state.pillars.map(function(x){ return h("option", {value:x.id, text:x.name, selected:x.id === pl.pillar}); }));
+    panel.append(h("div", {class:"form"},
+      h("label", {class:"f", for:"pt-" + pl.id}, "Goal name", h("input", {type:"text", id:"pt-" + pl.id, value:pl.title, oninput:function(e){ pl.title = e.target.value; save(); }})),
+      h("label", {class:"f", for:"pa-" + pl.id}, "Shows in area", areaSel)));
+    if(pl.type === "run") runEditor(pl, panel);
+    if(pl.type === "course") courseEditor(pl, panel);
+    if(pl.type === "list") listEditor(pl, panel);
+    if(pl.type === "custom") customEditor(pl, panel);
+    panel.append(h("div", null, h("button", {class:"btn danger", type:"button", onclick:function(){ state.plans.splice(idx, 1); save(); render(); }, text:"Remove this goal"})));
+    frag.append(panel);
+  });
+  if(!newPlan.pillar && state.pillars[0]) newPlan.pillar = state.pillars[0].id;
+  if(withAdd) frag.append(h("div", {class:"panel", style:"display:grid;gap:10px"}, h("h3", {text:"Add a goal"}),
+    h("div", {class:"form"},
+      h("label", {class:"f", for:"np-t"}, "Type", h("select", {id:"np-t", onchange:function(e){ newPlan.type = e.target.value; }},
+        [["custom","My own goal, with my own steps"],["run","Running plan (to a 10k)"],["course","Study course, in sittings"],["list","Simple list"]].map(function(o){ return h("option", {value:o[0], text:o[1], selected:newPlan.type === o[0]}); }))),
+      h("label", {class:"f", for:"np-p"}, "Area", h("select", {id:"np-p", onchange:function(e){ newPlan.pillar = e.target.value; }}, state.pillars.map(function(x){ return h("option", {value:x.id, text:x.name, selected:x.id === newPlan.pillar}); }))),
+      h("div", null, h("button", {class:"btn primary", type:"button", onclick:function(){
+        var id = "g" + Date.now().toString(36);
+        if(newPlan.type === "run") state.plans.push({id:id, type:"run", pillar:newPlan.pillar, title:"10k", start:mondayOf(TODAY), end:addDays(mondayOf(TODAY), 7*20 + 6), level:"0", days:[0,2,5], done:{}});
+        if(newPlan.type === "course") state.plans.push({id:id, type:"course", pillar:newPlan.pillar, title:"Study course", lessons:12, current:1, step:0, steps:["Pray or pause before you start","Read the material slowly, with the questions closed","Note what stands out and what it means for you","Answer the questions from what you have read","One thing to live out this week"]});
+        if(newPlan.type === "custom") state.plans.push({id:id, type:"custom", pillar:newPlan.pillar, title:"My goal", due:"", milestones:[]});
+        if(newPlan.type === "list") state.plans.push({id:id, type:"list", pillar:newPlan.pillar, title:"Reading list", items:[]});
+        save(); render();
+      }, text:"Add goal"})))));
+  return frag;
+}
+function dayToggles(arr, onch, label){
+  return h("div", {class:"days", role:"group", "aria-label":label}, ["M","T","W","T","F","S","S"].map(function(d, i){
+    var on = Array.isArray(arr) && (arr.length === 7 ? !!arr[i] : arr.indexOf(i) >= 0);
+    return h("button", {type:"button", "aria-pressed":String(on), "aria-label":DAYNAMES[i], onclick:function(){ onch(i, !on); }, text:d});
+  }));
+}
+function runEditor(pl, panel){
+  var pr = runProgress(pl), R = pr.R;
+  panel.append(h("div", {class:"form"},
+    h("label", {class:"f", for:"rs-" + pl.id}, "Start (week beginning)", h("input", {type:"date", id:"rs-" + pl.id, value:pl.start, onchange:function(e){ if(e.target.value){ pl.start = mondayOf(e.target.value); save(); render(); } }})),
+    h("label", {class:"f", for:"re-" + pl.id}, "Race or target date", h("input", {type:"date", id:"re-" + pl.id, value:pl.end, onchange:function(e){ if(e.target.value){ pl.end = e.target.value; save(); render(); } }})),
+    h("label", {class:"f", for:"rl-" + pl.id, style:"grid-column:span 2"}, "Starting point", h("select", {id:"rl-" + pl.id, onchange:function(e){ pl.level = e.target.value; save(); render(); }}, LEVELS.map(function(o){ return h("option", {value:o[0], text:o[1], selected:String(pl.level) === o[0]}); })))),
+    h("div", null, h("div", {class:"f", style:"margin-bottom:4px", text:"Planned run days (three is ideal, not back to back)"}),
+      dayToggles(pl.days, function(i, on){ var a = pl.days.filter(function(x){ return x !== i; }); if(on) a.push(i); pl.days = a.sort(); save(); render(); }, "Run days")),
+    R.warn ? h("div", {class:"chip warn", style:"white-space:normal", text:R.warn}) : null,
+    h("div", {class:"prow", style:"--pc:var(--good)"}, h("span", {text:"Sessions done"}), h("div", {class:"bar"}, h("i", {style:"width:" + (pr.total ? Math.round(100 * pr.done / pr.total) : 0) + "%"})), h("span", {class:"num small", text:pr.done + " / " + pr.total})),
+    h("div", {class:"small muted", text:"Sessions float within the week: miss a planned day and the session waits for you. On a Low day, a walking pad walk counts for the area without using up the session. Check with your GP first if you have any health concerns."}));
+  var tb = h("tbody");
+  R.weeks.forEach(function(w, i){
+    var long = w.sessions.filter(function(s){ return s.k === "r3"; })[0];
+    tb.append(h("tr", {class: i === pr.wi ? "now" : null}, h("td", {class:"num", text:String(i + 1)}), h("td", {text:fmtDay(addDays(mondayOf(pl.start), 7 * i), {day:"numeric", month:"short"})}), h("td", {text:w.phase}), h("td", {text:long ? long.d.split(".")[0] : ""})));
+  });
+  panel.append(h("details", null, h("summary", {text:"See the whole plan, week by week"}), h("div", {class:"weekgrid"}, h("table", null, h("thead", null, h("tr", null, h("th", {text:"Week"}), h("th", {text:"From"}), h("th", {text:"Phase"}), h("th", {text:"Key session"}))), tb))));
+}
+function courseEditor(pl, panel){
+  var steps = stepsOf(pl);
+  panel.append(h("div", {class:"form"},
+    h("label", {class:"f", for:"cl-" + pl.id}, "Studies in the course", h("input", {type:"number", id:"cl-" + pl.id, min:"1", max:"200", value:pl.lessons, oninput:function(e){ pl.lessons = Math.max(1, parseInt(e.target.value, 10) || 1); save(); }, onchange:render})),
+    h("label", {class:"f", for:"cc-" + pl.id}, "Study you are on", h("input", {type:"number", id:"cc-" + pl.id, min:"1", value:Math.min(pl.current, pl.lessons + 1), oninput:function(e){ pl.current = Math.max(1, parseInt(e.target.value, 10) || 1); pl.step = 0; save(); }, onchange:render}))),
+    h("div", {class:"prow", style:"--pc:var(--good)"}, h("span", {text:"Studies complete"}), h("div", {class:"bar"}, h("i", {style:"width:" + Math.round(100 * Math.min(pl.lessons, pl.current - 1) / pl.lessons) + "%"})), h("span", {class:"num small", text:Math.min(pl.lessons, pl.current - 1) + " / " + pl.lessons})),
+    h("label", {class:"f", for:"cs-" + pl.id}, "Sittings for each study, in order (one per line)", h("textarea", {id:"cs-" + pl.id, style:"min-height:150px", value:(pl.steps || []).join("\n"), oninput:function(e){ pl.steps = e.target.value.split("\n"); if(pl.step >= stepsOf(pl).length) pl.step = 0; save(); }})),
+    h("div", {class:"small muted", text:"Today shows one sitting at a time, one a day, so each study spreads across the week. The last sitting asks what the study means for you, and those notes are kept below."}));
+  var notesEl = (function(){ var ks = Object.keys(pl.notes || {}).filter(function(n){ return pl.notes[n]; }).sort(function(a,b){ return a-b; });
+      return ks.length ? h("details", null, h("summary", {text:"My notes from each study (" + ks.length + ")"}), h("div", {class:"books"}, ks.map(function(n){ return h("div", {class:"book", style:"display:block"}, h("div", {class:"small muted", text:"Study " + n}), h("div", {class:"small", text:pl.notes[n]})); }))) : null; })();
+  if(notesEl) panel.append(notesEl);
+}
+function listEditor(pl, panel){
+  pl.items = pl.items || [];
+  var list = h("div", {class:"txlist"});
+  pl.items.forEach(function(it, i){
+    list.append(h("div", {class:"txrow", style:"grid-template-columns:70px 1fr auto auto"},
+      h("span", {class:"muted small", text:it.kind}), h("span", {text:it.t, style: it.status === 2 ? "text-decoration:line-through;color:var(--muted)" : ""}),
+      h("button", {class:"chip " + (it.status === 2 ? "good" : it.status === 1 ? "" : "quiet"), type:"button", style:"cursor:pointer;border:none", onclick:function(){ it.status = (it.status + 1) % 3; save(); render(); }, text:STATUS[it.status]}),
+      h("button", {class:"x", type:"button", "aria-label":"Remove " + it.t, onclick:function(){ pl.items.splice(i, 1); save(); render(); }, text:"Remove"})));
+  });
+  var ni = {kind:"Read", t:""};
+  panel.append(list.childNodes.length ? list : h("div", {class:"small muted", text:"Nothing on this list yet."}),
+    h("div", {class:"form", style:"grid-template-columns:110px 1fr auto"},
+      h("label", {class:"f", for:"lk-" + pl.id}, "Type", h("select", {id:"lk-" + pl.id, onchange:function(e){ ni.kind = e.target.value; }}, KINDS.map(function(x){ return h("option", {value:x, text:x}); }))),
+      h("label", {class:"f", for:"lt-" + pl.id}, "Add an item", h("input", {type:"text", id:"lt-" + pl.id, placeholder:"Title and author, or what to do", oninput:function(e){ ni.t = e.target.value; }})),
+      h("div", null, h("button", {class:"btn", type:"button", onclick:function(){ if(!ni.t.trim()) return; pl.items.push({id:"i" + Date.now().toString(36), kind:ni.kind, t:ni.t.trim(), status:0}); save(); render(); }, text:"Add"}))),
+    h("div", {class:"small muted", text:"Tap the status to move an item between To do, In progress and Done. Today suggests whatever is in progress first."}));
+}
+
+var DP_STEPS = [
+  "Pray first, then read the study's Introduction slowly. Make your memory card for this study",
+  "First question section: read each passage twice, with the verses before and after, before you write anything",
+  "Remaining question sections, the same way. Understanding first, answers second",
+  "Bible closed: write out the memory verse. Then check your answers against the Correct Answers",
+  "Read the Notes on the answers slowly, and look up the extra passages they mention",
+  "What this study means for me: write one or two lines below, and pray it in"];
+/* ---------- reading: shelf, one item on the go per stream ---------- */
+function RD(){ return state.reading; }
+function streamById(id){ return RD().streams.filter(function(s){ return s.id === id; })[0]; }
+function activeBook(sid){ return RD().books.filter(function(b){ return b.stream === sid && b.status === "reading"; })[0]; }
+function shelfFor(sid, theme){
+  return RD().books.filter(function(b){ return b.stream === sid && b.status === "shelf" && (!theme || b.theme === theme); })
+    .sort(function(a,b){ return (b.next?1:0) - (a.next?1:0) || (b.own?1:0) - (a.own?1:0) || (a.added < b.added ? -1 : 1); });
+}
+function startBook(b){ var cur = activeBook(b.stream); if(cur && cur !== b) cur.status = "shelf"; b.status = "reading"; b.started = b.started || TODAY; }
+function readBook(b, k, finished){
+  b.last = k; b.sessions = (b.sessions || 0) + 1;
+  if(finished){ b.status = "done"; b.finished = k; }
+  var st = streamById(b.stream); if(st && st.pillar && pillarById(st.pillar)) markDone(st.pillar, k, 2);
+}
+function pickReading(){
+  return RD().streams.map(function(s){ return {s:s, b:activeBook(s.id)}; }).filter(function(x){ return x.b; })
+    .sort(function(a,b){ return (a.b.last || "").localeCompare(b.b.last || ""); });
+}
+function themeById(id){ return (state.practice.themes || []).filter(function(t){ return t.id === id; })[0]; }
+
+function bookRow(b, opts){
+  opts = opts || {};
+  var th = b.theme ? themeById(b.theme) : null;
+  return h("div", {class:"book"},
+    h("div", null,
+      h("div", {class:"bt"}, b.kind && b.kind !== "Read" ? h("span", {class:"muted small", text:b.kind + ": "}) : null, b.t),
+      h("div", {class:"chips"},
+        b.bc ? h("span", {class:"chip", text:"Black-centred"}) : null,
+        th && !opts.hideTheme ? h("span", {class:"chip quiet", text:th.name}) : null,
+        b.own ? h("span", {class:"chip good", text:"I have this"}) : (b.suggested ? h("span", {class:"chip quiet", text:"Suggested"}) : null),
+        b.next ? h("span", {class:"chip warn", text:"Next up"}) : null,
+        b.status === "reading" ? h("span", {class:"chip", text:"On the go" + (b.sessions ? " · " + b.sessions + " session" + (b.sessions === 1 ? "" : "s") : "")}) : null,
+        b.status === "done" ? h("span", {class:"chip good", text:"Finished " + (b.finished ? fmtDay(b.finished, {day:"numeric", month:"short"}) : "")}) : null)),
+    h("div", {class:"row"},
+      b.status === "shelf" ? h("button", {class:"btn", type:"button", onclick:function(){ startBook(b); save(); render(); }, text:"Start"}) : null,
+      b.status === "reading" ? h("button", {class:"btn", type:"button", onclick:function(){ b.status = "shelf"; save(); render(); }, text:"Set aside"}) : null,
+      b.status === "shelf" ? h("button", {class:"linkbtn", type:"button", onclick:function(){ b.next = !b.next; save(); render(); }, text: b.next ? "Not next" : "Make next"}) : null,
+      !b.own && b.status !== "done" ? h("button", {class:"linkbtn", type:"button", onclick:function(){ b.own = true; save(); render(); }, text:"I have this"}) : null,
+      h("button", {class:"x", type:"button", "aria-label":"Remove " + b.t, onclick:function(){ RD().books = RD().books.filter(function(x){ return x !== b; }); save(); render(); }, text:"Remove"})));
+}
+var newBook = {t:"", stream:"", kind:"Read", theme:""};
+function addBookForm(defStream, defTheme, idp){
+  var nb = {t:"", stream:defStream || (RD().streams[0] || {}).id, kind:"Read", theme:defTheme || ""};
+  var counsel = function(){ var st = streamById(nb.stream); return st && st.practice; };
+  return h("div", {class:"form", style:"grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto"},
+    h("label", {class:"f", for:idp + "-t"}, "Add a book or resource", h("input", {type:"text", id:idp + "-t", placeholder:"Title and author", oninput:function(e){ nb.t = e.target.value; }})),
+    defStream ? null : h("label", {class:"f", for:idp + "-s"}, "Stream", h("select", {id:idp + "-s", onchange:function(e){ nb.stream = e.target.value; }}, RD().streams.map(function(s){ return h("option", {value:s.id, text:s.name}); }))),
+    h("label", {class:"f", for:idp + "-k"}, "Type", h("select", {id:idp + "-k", onchange:function(e){ nb.kind = e.target.value; }}, KINDS.map(function(x){ return h("option", {value:x, text:x}); }))),
+    h("div", null, h("button", {class:"btn primary", type:"button", onclick:function(){ if(!nb.t.trim()) return; RD().books.push({id:"b" + Date.now().toString(36), t:nb.t.trim(), stream:nb.stream, kind:nb.kind, theme:nb.theme, status:"shelf", own:true, added:TODAY}); save(); render(); }, text:"Add to shelf"})));
+}
+function viewReading(){
+  var wrap = h("div", {style:"display:grid;gap:14px"});
+  wrap.append(h("h2", {text:"Bookshelf"}), h("div", {class:"note", text:"Put every book here, without committing to it. Only one item per stream is on the go at a time, and Today only suggests that one. When you finish, pick the next from the shelf. Everything else waits, without guilt."}));
+  RD().streams.filter(function(s){ return !s.practice; }).forEach(function(s){
+    var act = activeBook(s.id), shelf = shelfFor(s.id), done = RD().books.filter(function(b){ return b.stream === s.id && b.status === "done"; });
+    var p = h("div", {class:"panel"}, h("div", {class:"phead"}, h("h3", {text:s.name}), h("span", {class:"small muted", text:shelf.length + " on the shelf · " + done.length + " finished"})));
+    p.append(act ? bookRow(act) : h("div", {class:"small muted", text: shelf.length ? "Nothing on the go. Start one from the shelf below." : "Nothing here yet."}));
+    if(shelf.length) p.append(h("details", null, h("summary", {text:"On the shelf (" + shelf.length + ")"}), h("div", {class:"books"}, shelf.map(function(b){ return bookRow(b); }))));
+    if(done.length) p.append(h("details", null, h("summary", {text:"Finished (" + done.length + ")"}), h("div", {class:"books"}, done.map(function(b){ return bookRow(b); }))));
+    p.append(addBookForm(s.id, "", "nb-" + s.id));
+    wrap.append(p);
+  });
+  var ns = {v:""};
+  wrap.append(h("div", {class:"form", style:"grid-template-columns:minmax(0,1fr) auto"},
+    h("label", {class:"f", for:"ns"}, "Add a reading stream", h("input", {type:"text", id:"ns", placeholder:"e.g. Novels", oninput:function(e){ ns.v = e.target.value; }})),
+    h("div", null, h("button", {class:"btn", type:"button", onclick:function(){ if(!ns.v.trim()) return; RD().streams.push({id:"s" + Date.now().toString(36), name:ns.v.trim(), pillar:""}); save(); render(); }, text:"Add stream"}))));
+  return wrap;
+}
+
+/* ---------- counselling practice ---------- */
+function PR(){ return state.practice; }
+function practiceStream(){ return RD().streams.filter(function(s){ return s.practice; })[0]; }
+var refl = {theme:"", what:"", felt:"", theory:"", differently:"", sup:""};
+function viewPractice(){
+  var wrap = h("div", {style:"display:grid;gap:14px"});
+  var ps = practiceStream();
+  wrap.append(h("h2", {text:"Counselling practice"}),
+    h("div", {class:"note", text:"Anonymised only. No names, initials, dates of birth, places or details that could identify a client, even here on your own phone. Record themes and your own learning, not client records."}));
+
+  /* themes and resources */
+  var tp = h("div", {class:"panel"}, h("h3", {text:"Themes in my client work"}), h("div", {class:"small muted", text:"Tick the themes live in your work now. Suggestions on Today come from resources under live themes, Black-centred first."}));
+  (PR().themes || []).forEach(function(t, i){
+    var items = ps ? RD().books.filter(function(b){ return b.stream === ps.id && b.theme === t.id; }) : [];
+    var on = items.filter(function(b){ return b.status === "reading"; })[0];
+    var shelf = items.filter(function(b){ return b.status === "shelf"; }).sort(function(a,b){ return (b.bc?1:0) - (a.bc?1:0) || (b.next?1:0) - (a.next?1:0) || (b.own?1:0) - (a.own?1:0); });
+    var done = items.filter(function(b){ return b.status === "done"; });
+    tp.append(h("details", {class:"theme"},
+      h("summary", null, h("label", {class:"checks", style:"display:inline-flex", onclick:function(e){ e.stopPropagation(); }}, h("input", {type:"checkbox", checked:!!t.live, "aria-label":"Live in my work now", onchange:function(e){ t.live = e.target.checked; save(); render(); }})), " " + t.name, h("span", {class:"small muted", text:"  " + items.length + " resources" + (done.length ? ", " + done.length + " done" : "")})),
+      t.note ? h("div", {class:"small muted", text:t.note}) : null,
+      on ? bookRow(on, {hideTheme:true}) : null,
+      h("div", {class:"books"}, shelf.concat(done).map(function(b){ return bookRow(b, {hideTheme:true}); })),
+      ps ? (function(){ var nb = {t:"", kind:"Read", bc:false}; return h("div", {class:"form", style:"grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto auto"},
+        h("label", {class:"f", for:"nt-" + t.id}, "Add a resource to this theme", h("input", {type:"text", id:"nt-" + t.id, placeholder:"Title and author", oninput:function(e){ nb.t = e.target.value; }})),
+        h("label", {class:"f", for:"nk-" + t.id}, "Type", h("select", {id:"nk-" + t.id, onchange:function(e){ nb.kind = e.target.value; }}, KINDS.map(function(x){ return h("option", {value:x, text:x}); }))),
+        h("label", {class:"checks small", style:"padding-bottom:8px"}, h("input", {type:"checkbox", onchange:function(e){ nb.bc = e.target.checked; }}), "Black-centred"),
+        h("div", null, h("button", {class:"btn", type:"button", onclick:function(){ if(!nb.t.trim()) return; RD().books.push({id:"b" + Date.now().toString(36), t:nb.t.trim(), stream:ps.id, kind:nb.kind, theme:t.id, bc:nb.bc, status:"shelf", own:true, added:TODAY}); save(); render(); }, text:"Add"}))); })() : null,
+      h("div", null, h("button", {class:"x", type:"button", onclick:function(){ PR().themes.splice(i, 1); save(); render(); }, text:"Remove theme"}))));
+  });
+  var nt = {v:""};
+  tp.append(h("div", {class:"form", style:"grid-template-columns:minmax(0,1fr) auto"},
+    h("label", {class:"f", for:"nth"}, "Add a theme", h("input", {type:"text", id:"nth", placeholder:"e.g. Grief and bereavement", oninput:function(e){ nt.v = e.target.value; }})),
+    h("div", null, h("button", {class:"btn", type:"button", onclick:function(){ if(!nt.v.trim()) return; PR().themes.push({id:"t" + Date.now().toString(36), name:nt.v.trim(), live:true}); save(); render(); }, text:"Add theme"}))));
+  wrap.append(tp);
+
+  /* reflection after a session */
+  var rp = h("div", {class:"panel"}, h("h3", {text:"Reflect on a session"}), h("div", {class:"small muted", text:"A short reflective cycle. Two or three lines per box is plenty. Anonymised only."}));
+  function rf(key, label, ph){ var id = "rf-" + key; return h("label", {class:"f", for:id}, label, h("textarea", {id:id, value:refl[key], placeholder:ph, oninput:function(e){ refl[key] = e.target.value; }})); }
+  rp.append(h("label", {class:"f", for:"rf-theme"}, "Theme", h("select", {id:"rf-theme", onchange:function(e){ refl.theme = e.target.value; }}, [h("option", {value:"", text:"Choose a theme"})].concat((PR().themes || []).map(function(t){ return h("option", {value:t.id, text:t.name, selected:refl.theme === t.id}); })))),
+    rf("what", "What happened (anonymised)", "The process, not identifying content"),
+    rf("felt", "What I felt", "In my body, and towards the client"),
+    rf("theory", "What theory helps me understand it", "Person-centred, psychodynamic, a Black-centred lens..."),
+    rf("differently", "What I would do differently, or keep doing", ""),
+    rf("sup", "Take to supervision (optional)", "Leave blank if nothing"),
+    h("div", {class:"row"}, h("button", {class:"btn primary", type:"button", onclick:function(){
+      if(!(refl.what + refl.felt + refl.theory + refl.differently).trim()) return;
+      PR().reflections.unshift({id:"r" + Date.now().toString(36), date:TODAY, theme:refl.theme, what:refl.what, felt:refl.felt, theory:refl.theory, differently:refl.differently});
+      if(refl.sup.trim()) PR().supervision.push({id:"s" + Date.now().toString(36), t:refl.sup.trim(), date:TODAY, done:false});
+      var c = pillarById("counsel") || pillarById("practice"); if(c) markDone(c.id, TODAY, 2);
+      refl = {theme:"", what:"", felt:"", theory:"", differently:"", sup:""}; save(); render();
+    }, text:"Save reflection"})));
+  var rl = (PR().reflections || []);
+  if(rl.length) rp.append(h("details", null, h("summary", {text:"Past reflections (" + rl.length + ")"}), h("div", {class:"books"}, rl.slice(0, 30).map(function(r, i){
+    var th = themeById(r.theme);
+    return h("div", {class:"book", style:"display:grid;gap:4px"}, h("div", {class:"small muted", text:fmtDay(r.date, {weekday:"short", day:"numeric", month:"short"}) + (th ? " · " + th.name : "")}),
+      r.what ? h("div", {class:"small", text:"Happened: " + r.what}) : null, r.felt ? h("div", {class:"small", text:"Felt: " + r.felt}) : null,
+      r.theory ? h("div", {class:"small", text:"Theory: " + r.theory}) : null, r.differently ? h("div", {class:"small", text:"Next time: " + r.differently}) : null,
+      h("div", null, h("button", {class:"x", type:"button", onclick:function(){ PR().reflections.splice(i, 1); save(); render(); }, text:"Delete"})));
+  }))));
+  wrap.append(rp);
+
+  /* supervision list */
+  var sp = h("div", {class:"panel"}, h("h3", {text:"Supervision list"}));
+  var open = (PR().supervision || []).filter(function(x){ return !x.done; }), closed = (PR().supervision || []).filter(function(x){ return x.done; });
+  sp.append(open.length ? h("div", {class:"books"}, open.map(function(x){ return h("div", {class:"book"}, h("div", null, h("div", {class:"bt", text:x.t}), h("div", {class:"small muted", text:"Added " + fmtDay(x.date, {day:"numeric", month:"short"})})),
+    h("div", {class:"row"}, h("button", {class:"btn", type:"button", onclick:function(){ x.done = true; x.doneDate = TODAY; save(); render(); }, text:"Taken to supervision"}), h("button", {class:"x", type:"button", onclick:function(){ PR().supervision = PR().supervision.filter(function(y){ return y !== x; }); save(); render(); }, text:"Remove"}))); })) : h("div", {class:"small muted", text:"Nothing waiting for supervision."}));
+  var ni = {v:""};
+  sp.append(h("div", {class:"form", style:"grid-template-columns:minmax(0,1fr) auto"},
+    h("label", {class:"f", for:"sup-new"}, "Add something to take", h("input", {type:"text", id:"sup-new", placeholder:"A question, a stuck point, a feeling to explore", oninput:function(e){ ni.v = e.target.value; }})),
+    h("div", null, h("button", {class:"btn", type:"button", onclick:function(){ if(!ni.v.trim()) return; PR().supervision.push({id:"s" + Date.now().toString(36), t:ni.v.trim(), date:TODAY, done:false}); save(); render(); }, text:"Add"}))));
+  if(closed.length) sp.append(h("details", null, h("summary", {text:"Already taken (" + closed.length + ")"}), h("div", {class:"books"}, closed.map(function(x){ return h("div", {class:"small", text:x.t + (x.doneDate ? " · " + fmtDay(x.doneDate, {day:"numeric", month:"short"}) : "")}); }))));
+  wrap.append(sp);
+  return wrap;
+}
+
+/* ---------- Library tab ---------- */
+var libSec = "faith";
+function viewLibrary(){
+  var frag = document.createDocumentFragment();
+  var secs = [["faith","Bible study"],["practice","Counselling practice"],["reading","Bookshelf"],["goals","Goals and 10k"]];
+  frag.append(h("div", {class:"libnav", role:"group", "aria-label":"Library sections"}, secs.map(function(s){ return h("button", {type:"button", "aria-pressed":String(libSec === s[0]), onclick:function(){ libSec = s[0]; render(); }}, h("b", {text:s[1]})); })));
+  if(libSec === "faith"){
+    frag.append(viewGoals(["course"], false, "Bible study"));
+    if(!state.plans.some(function(pl){ return pl.type === "course"; })){
+      var fp = (pillarById("faith") || state.pillars[0] || {}).id || "";
+      frag.append(h("div", {class:"panel", style:"display:grid;gap:10px"}, h("h3", {text:"Set up your study"}),
+        h("div", {class:"small muted", text:"If you have a personal setup file, restore it in Set up and your study appears here. Or set one up now."}),
+        h("div", {class:"row"},
+          h("button", {class:"btn primary", type:"button", onclick:function(){ state.plans.unshift({id:"g" + Date.now().toString(36), type:"course", pillar:fp, title:"Derek Prince Self-Study Bible Course", lessons:20, current:1, step:0, notes:{}, steps:DP_STEPS.slice()}); save(); render(); }, text:"Derek Prince Self-Study Bible Course (20 studies)"}),
+          h("button", {class:"btn", type:"button", onclick:function(){ state.plans.unshift({id:"g" + Date.now().toString(36), type:"course", pillar:fp, title:"My study course", lessons:12, current:1, step:0, notes:{}, steps:["Pray or pause before you start","Read the material slowly, with any questions closed","Note what stands out and what it means for you","Answer any questions from what you have read","What this means for me: one or two lines"]}); save(); render(); }, text:"A different course"}))));
+    }
+  }
+  if(libSec === "practice") frag.append(viewPractice());
+  if(libSec === "reading") frag.append(viewReading());
+  if(libSec === "goals") frag.append(viewGoals(["run","custom","list"], true, "Goals"));
+  return frag;
+}
+
+/* ---------- custom goals ---------- */
+function customEditor(pl, panel){
+  pl.milestones = pl.milestones || [];
+  var done = pl.milestones.filter(function(m){ return m.done; }).length;
+  panel.append(h("div", {class:"form"}, h("label", {class:"f", for:"cd-" + pl.id}, "Target date (optional)", h("input", {type:"date", id:"cd-" + pl.id, value:pl.due || "", onchange:function(e){ pl.due = e.target.value; save(); render(); }}))),
+    h("div", {class:"prow", style:"--pc:var(--good)"}, h("span", {text:"Steps done"}), h("div", {class:"bar"}, h("i", {style:"width:" + (pl.milestones.length ? Math.round(100 * done / pl.milestones.length) : 0) + "%"})), h("span", {class:"num small", text:done + " / " + pl.milestones.length})),
+    pl.due ? h("div", {class:"small muted", text: daysBetween(TODAY, pl.due) >= 0 ? daysBetween(TODAY, pl.due) + " days to go" : "Target date has passed. Move it if you need to; that is allowed."}) : null);
+  var list = h("div", {class:"books"});
+  pl.milestones.forEach(function(m, i){
+    list.append(h("div", {class:"book"}, h("label", {class:"checks"}, h("input", {type:"checkbox", checked:!!m.done, onchange:function(e){ m.done = e.target.checked; m.date = TODAY; save(); render(); }}), h("span", {text:m.t, style:m.done ? "text-decoration:line-through;color:var(--muted)" : ""})),
+      h("div", {class:"row"}, i > 0 ? h("button", {class:"linkbtn", type:"button", onclick:function(){ pl.milestones.splice(i - 1, 0, pl.milestones.splice(i, 1)[0]); save(); render(); }, text:"Move up"}) : null,
+        h("button", {class:"x", type:"button", onclick:function(){ pl.milestones.splice(i, 1); save(); render(); }, text:"Remove"}))));
+  });
+  var nm = {v:""};
+  panel.append(list, h("div", {class:"form", style:"grid-template-columns:minmax(0,1fr) auto"},
+    h("label", {class:"f", for:"cm-" + pl.id}, "Add a step", h("input", {type:"text", id:"cm-" + pl.id, placeholder:"Small and concrete", oninput:function(e){ nm.v = e.target.value; }})),
+    h("div", null, h("button", {class:"btn", type:"button", onclick:function(){ if(!nm.v.trim()) return; pl.milestones.push({t:nm.v.trim(), done:false}); save(); render(); }, text:"Add step"}))),
+    h("div", {class:"small muted", text:"Today suggests the next unticked step when this area needs attention."}));
+}
+
+/* ---------- feedback export ---------- */
+var fbDays = 7;
+function feedbackText(){
+  var from = addDays(TODAY, -(fbDays - 1)), keys = [], k;
+  for(k = from; k <= TODAY; k = addDays(k, 1)) keys.push(k);
+  var L = [];
+  L.push("Please review my last " + fbDays + " days and give me honest, specific feedback: my strengths, my weaknesses, areas to develop, and one or two practical changes. Also comment on how I am thinking and writing in my reflections: what is strong, what I might be missing, and any blind spots or assumptions.");
+  L.push("");
+  L.push("PERIOD: " + fmtDay(from, {day:"numeric", month:"long"}) + " to " + fmtDay(TODAY, {day:"numeric", month:"long", year:"numeric"}));
+  var caps = [0,0,0,0]; keys.forEach(function(x){ caps[getDay(x).capacity || 0]++; });
+  L.push("Check-ins: " + (fbDays - caps[0]) + " of " + fbDays + " days (Low " + caps[1] + ", Steady " + caps[2] + ", Strong " + caps[3] + ")");
+  L.push("");
+  L.push("AREAS (days touched / days scheduled):");
+  state.pillars.forEach(function(p){
+    var sch = keys.filter(function(x){ return scheduled(p, x); }).length, kept = keys.filter(function(x){ return (getDay(x).done[p.id] || 0) > 0; }).length;
+    L.push("- " + p.name + ": " + kept + " / " + sch);
+  });
+  state.plans.forEach(function(pl){
+    if(pl.type === "course"){ L.push(""); L.push("BIBLE STUDY: " + pl.title + ", on study " + pl.current + " of " + pl.lessons + ", sitting " + (pl.step + 1) + ".");
+      Object.keys(pl.notes || {}).forEach(function(n){ if(pl.notes[n]) L.push("  Study " + n + ", what it means for me: " + pl.notes[n]); }); }
+    if(pl.type === "run"){ var pr = runProgress(pl); L.push(""); L.push("TRAINING: " + pl.title + ", " + pr.done + " sessions done of " + pr.due + " due so far."); }
+    if(pl.type === "custom"){ var d = (pl.milestones || []).filter(function(m){ return m.done; }).length; L.push(""); L.push("GOAL: " + pl.title + ", " + d + " of " + (pl.milestones || []).length + " steps done" + (pl.due ? ", target " + pl.due : "") + "."); }
+  });
+  var readNow = RD().books.filter(function(b){ return b.last && b.last >= from; });
+  if(readNow.length){ L.push(""); L.push("READING THIS PERIOD:"); readNow.forEach(function(b){ var s = streamById(b.stream); L.push("- " + b.t + " (" + (s ? s.name : "") + ")" + (b.status === "done" ? ", finished" : "")); }); }
+  L.push("Books on the shelf, not started: " + RD().books.filter(function(b){ return b.status === "shelf"; }).length);
+  var rf = (PR().reflections || []).filter(function(r){ return r.date >= from; });
+  if(rf.length){ L.push(""); L.push("COUNSELLING REFLECTIONS (anonymised):");
+    rf.forEach(function(r){ var th = themeById(r.theme); L.push("- " + r.date + (th ? " [" + th.name + "]" : "")); ["what","felt","theory","differently"].forEach(function(f){ if(r[f]) L.push("  " + {what:"Happened",felt:"Felt",theory:"Theory",differently:"Next time"}[f] + ": " + r[f]); }); }); }
+  var sup = (PR().supervision || []).filter(function(x){ return !x.done; });
+  if(sup.length){ L.push(""); L.push("WAITING FOR SUPERVISION:"); sup.forEach(function(x){ L.push("- " + x.t); }); }
+  var notes = keys.filter(function(x){ return getDay(x).win || getDay(x).block; });
+  if(notes.length){ L.push(""); L.push("DAILY NOTES:"); notes.forEach(function(x){ var d = getDay(x); L.push("- " + x + (d.win ? " | Win: " + d.win : "") + (d.block ? " | Got in the way: " + d.block : "")); }); }
+  var wk = state.weeks[mondayOf(TODAY)] || state.weeks[addDays(mondayOf(TODAY), -7)];
+  if(wk && wk.review && (wk.review.energy || wk.review.drain || wk.review.change)){ L.push(""); L.push("WEEKLY REVIEW: Energy: " + (wk.review.energy || "-") + " | Drained: " + (wk.review.drain || "-") + " | Change: " + (wk.review.change || "-")); }
+  return L.join("\n");
+}
+function feedbackPanel(){
+  var txt = feedbackText();
+  var ta = h("textarea", {readonly:true, "aria-label":"Text to paste to Claude", style:"min-height:180px;font-size:12.5px", value:txt});
+  var msg = h("span", {class:"small muted"});
+  return h("div", {class:"panel", style:"display:grid;gap:10px"}, h("h3", {text:"Get feedback from Claude"}),
+    h("div", {class:"small", text:"This gathers your patterns and your written reflections into one piece of text. Copy it, paste it into a chat with Claude, and you will get strengths, weaknesses, areas to develop, and comments on how you are thinking and writing. Nothing is sent from here: you choose what to paste. Read it through first and remove anything you would rather not share."}),
+    h("div", {class:"row"}, [7,14,28].map(function(n){ return h("button", {class:"btn", type:"button", "aria-pressed":String(fbDays === n), onclick:function(){ fbDays = n; render(); }, text:"Last " + n + " days"}); })),
+    ta, h("div", {class:"row"}, h("button", {class:"btn primary", type:"button", onclick:function(){ ta.select(); try { navigator.clipboard.writeText(txt).then(function(){ msg.textContent = "Copied. Paste it into a chat with Claude."; }, function(){ msg.textContent = "Text selected: use Copy from your phone's menu."; }); } catch(e){ msg.textContent = "Text selected: use Copy from your phone's menu."; } }, text:"Copy for Claude"}), msg));
+}
+function strengthsPanel(){
+  var keys = last(28).filter(function(k){ return getDay(k).capacity; });
+  var p = h("div", {class:"panel", style:"display:grid;gap:10px"}, h("h3", {text:"Strengths, watch points and development"}));
+  if(keys.length < 5){ p.append(h("div", {class:"small muted", text:"This fills in after five check-ins. You have " + keys.length + " in the last four weeks."})); return p; }
+  var rates = state.pillars.map(function(pl){ var app = keys.filter(function(k){ return scheduled(pl, k); }); var n = app.filter(function(k){ return (getDay(k).done[pl.id] || 0) > 0; }).length; return {p:pl, r: app.length ? n / app.length : 0}; }).sort(function(a,b){ return b.r - a.r; });
+  var S = [], W = [], D = [];
+  rates.filter(function(x){ return x.r >= 0.7; }).forEach(function(x){ S.push(x.p.name + ": kept on " + Math.round(x.r * 100) + "% of days"); });
+  rates.filter(function(x){ return x.r < 0.4; }).forEach(function(x){ W.push(x.p.name + ": kept on " + Math.round(x.r * 100) + "% of days. Is it on too many days, or is the floor too big?"); });
+  var low = keys.filter(function(k){ return getDay(k).capacity === 1; });
+  if(low.length >= 2){ var lp = Math.round(low.reduce(function(a,k){ return a + scoreFor(k).pct; }, 0) / low.length); (lp >= 70 ? S : W).push("Low days: " + lp + "% of the reduced plan met across " + low.length + " low days."); }
+  var stale = RD().books.filter(function(b){ return b.status === "reading" && (!b.last || daysBetween(b.last, TODAY) > 14); });
+  stale.forEach(function(b){ W.push("\"" + b.t + "\" has been on the go without a session for over two weeks. Set it aside or give it one short session."); });
+  var course = state.plans.filter(function(pl){ return pl.type === "course"; })[0];
+  if(course){ var nn = Object.keys(course.notes || {}).filter(function(n){ return course.notes[n]; }).length; if(course.current > 1 && nn < course.current - 1) D.push("Bible study: you have finished " + (course.current - 1) + " studies but written \"what this means for me\" for " + nn + ". That line is where the study moves from answers to application."); }
+  var rr = (PR().reflections || []).filter(function(r){ return daysBetween(r.date, TODAY) <= 28; });
+  if(PR().themes && PR().themes.length){ if(rr.length < 2) D.push("Counselling: " + rr.length + " session reflections in four weeks. One short reflection a week would build real evidence of your development."); else S.push("Counselling: " + rr.length + " session reflections in four weeks."); }
+  var liveNoRead = (PR().themes || []).filter(function(t){ return t.live && !RD().books.some(function(b){ return b.theme === t.id && (b.status === "reading" || b.status === "done"); }); });
+  if(liveNoRead.length) D.push("Live themes with no reading started: " + liveNoRead.map(function(t){ return t.name; }).join(", ") + ".");
+  function block(title, arr, cls){ return arr.length ? h("div", null, h("b", {class:cls, text:title}), h("ul", {class:"insights", style:"margin-top:6px"}, arr.map(function(x){ return h("li", {class:"small", text:x}); }))) : null; }
+  p.append(block("Strengths", S, ""), block("Watch", W, ""), block("Develop", D, ""));
+  if(!S.length && !W.length && !D.length) p.append(h("div", {class:"small muted", text:"Nothing stands out yet. Keep checking in."}));
+  p.append(h("div", {class:"small muted", text:"These come from simple rules. For thoughtful feedback on your thinking and writing, use Get feedback from Claude below."}));
+  return p;
+}
+
+/* ---------- Today's suggestions, drawn from your library ---------- */
+function todayCards(k){
+  var day = getDay(k), cap = day.capacity || 2, lim = cap === 1 ? 2 : cap === 2 ? 3 : 4, cards = [];
+  var hidden = day.hide || {};
+  /* 1. Bible study first */
+  state.plans.filter(function(pl){ return pl.type === "course"; }).forEach(function(pl){
+    var p = pillarById(pl.pillar); if(!p || !applies(p, k) || pl.current > pl.lessons) return;
+    var key = "c" + pl.id; if(hidden[key]) return;
+    var steps = stepsOf(pl), step = steps[pl.step] || steps[0] || "Continue the study";
+    if(cap === 1){ cards.push({key:key, p:p, kicker:pl.title + " · study " + pl.current, title:"Memory verse only", body:"Say this study's memory verse aloud, starting and ending with its reference. On a low day that is enough.", actions:[["Done", function(){ markDone(p.id, k, 1); }]]}); return; }
+    if(pl.lastDay === k){ cards.push({key:key, p:p, kicker:pl.title, title:"Done for today", body:"Next time: " + step + ". One sitting a day is the pace; do not rush it.", actions:[["Do another sitting anyway", function(){ pl.lastDay = ""; }]], quiet:true}); return; }
+    cards.push({key:key, p:p, kicker:pl.title + " · study " + pl.current + " of " + pl.lessons + " · sitting " + (pl.step + 1) + " of " + steps.length,
+      title:step, reflect: pl.step === steps.length - 1 ? pl : null,
+      actions:[["Done", function(){ pl.lastDay = k; pl.step++; if(pl.step >= steps.length){ pl.step = 0; pl.current++; } markDone(p.id, k, 2); }]]});
+  });
+  /* 2. Training */
+  state.plans.filter(function(pl){ return pl.type === "run"; }).forEach(function(pl){
+    var p = pillarById(pl.pillar); if(!p || !applies(p, k)) return; var key = "r" + pl.id; if(hidden[key]) return;
+    var st = runStatus(pl, k); if(!st.next) return;
+    if(cap === 1){ cards.push({key:key, p:p, kicker:pl.title, title:"20 minutes on the walking pad", body:"Keeps the habit going without using up this week's run.", actions:[["Done", function(){ markDone(p.id, k, 1); }]]}); return; }
+    if(!st.today && st.mainLeft < st.daysLeft) return;
+    cards.push({key:key, p:p, kicker:pl.title + " · week " + (st.wi + 1) + " of " + st.R.weeks.length, title:st.next.n, body:st.next.d + (st.today ? "" : " Not a planned run day, but you are behind, so today could be one."),
+      actions:[["Done", function(){ pl.done = pl.done || {}; pl.done[st.wi + "-" + st.next.k] = k; markDone(p.id, k, st.next.tier); }], ["Easier: 20-minute walk", function(){ markDone(p.id, k, 1); }]]});
+  });
+  /* 3. Counselling practice: what is live in your client work */
+  var ps = practiceStream();
+  if(ps && cap >= 2){
+    var cp = pillarById(ps.pillar);
+    var act = activeBook(ps.id);
+    if(act && !hidden["b" + act.id] && act.last !== k){
+      var th = themeById(act.theme);
+      cards.push({key:"b" + act.id, p:cp, kicker:"Counselling practice" + (th ? " · " + th.name : ""), title:act.t, body:(act.kind === "Read" ? "Read for " + (cap === 3 ? 30 : 15) + " minutes, then note one line on how it applies to your clients." : act.kind + " it, then note one line on how it applies to your clients."),
+        actions:[["Did some", function(){ readBook(act, k, false); }], ["Finished", function(){ readBook(act, k, true); }]]});
+    } else if(!act && !hidden["pick"]){
+      var live = (PR().themes || []).filter(function(t){ return t.live; }).map(function(t){ return t.id; });
+      var cand = RD().books.filter(function(b){ return b.stream === ps.id && b.status === "shelf" && live.indexOf(b.theme) >= 0; })
+        .sort(function(a,b){ return (a.skip||0) - (b.skip||0) || (b.next?1:0) - (a.next?1:0) || (b.bc?1:0) - (a.bc?1:0) || (b.own?1:0) - (a.own?1:0); });
+      if(cand.length){ var c0 = cand[0], t0 = themeById(c0.theme);
+        cards.push({key:"pick", p:cp, kicker:"Counselling practice · suggested next", title:c0.t, body:"Fits a live theme in your work" + (t0 ? ": " + t0.name : "") + "." + (c0.bc ? " Black-centred." : "") + (c0.own ? "" : " You may need to buy or borrow this one."),
+          actions:[["Start this", function(){ startBook(c0); }], ["Show me another", function(){ c0.skip = (c0.skip || 0) + 1; }]]}); }
+    }
+  }
+  /* 4. One other book on the go */
+  if(cap >= 2){
+    var other = pickReading().filter(function(x){ return !x.s.practice && !hidden["b" + x.b.id] && x.b.last !== k; });
+    if(other.length){ var x = other[0];
+      cards.push({key:"b" + x.b.id, p:pillarById(x.s.pillar), kicker:"Reading · " + x.s.name, title:x.b.t, body:"Read for " + (cap === 3 ? 30 : 15) + " minutes. Note one line that matters to you.", actions:[["Read some", function(){ readBook(x.b, k, false); }], ["Finished", function(){ readBook(x.b, k, true); }]]}); }
+  }
+  /* 5. An area that needs attention: a goal step, or an idea */
+  var m = mondayOf(k), used = cards.map(function(c){ return c.p && c.p.id; });
+  var cands = state.pillars.filter(function(p){ return applies(p, k) && !(day.done[p.id] > 0) && used.indexOf(p.id) < 0 && !hidden["a" + p.id]; })
+    .map(function(p){ var t = target(p, m) || 1; return {p:p, gap: keptIn(p, weekDays(m).filter(function(x){ return x < k; })) / t}; })
+    .sort(function(a,b){ return (b.p.restorative && cap === 1 ? 1 : 0) - (a.p.restorative && cap === 1 ? 1 : 0) || a.gap - b.gap; });
+  cands.forEach(function(x){
+    if(cards.length >= lim) return;
+    var p = x.p;
+    var goal = state.plans.filter(function(pl){ return pl.type === "custom" && pl.pillar === p.id && (pl.milestones || []).some(function(ms){ return !ms.done; }); })[0];
+    if(goal && cap >= 2){ var ms = goal.milestones.filter(function(q){ return !q.done; })[0];
+      cards.push({key:"a" + p.id, p:p, kicker:p.name + " · " + goal.title, title:ms.t, body:"Next step on your goal.", actions:[["Done", function(){ ms.done = true; ms.date = k; markDone(p.id, k, 2); }]]}); return; }
+    var tier = cap === 1 ? (p.restorative ? 2 : 1) : 2;
+    var ideas = (p.ideas && p.ideas[String(tier)]) || [], off = ideaOff[k + p.id] || 0;
+    var txt = ideas.length ? ideas[(dayNum(k) + off) % ideas.length] : p[["","floor","standard","stretch"][tier]];
+    cards.push({key:"a" + p.id, p:p, kicker:p.name, title:txt, body:"", actions:[["Done", function(){ markDone(p.id, k, tier); }]], another: ideas.length > 1 ? function(){ ideaOff[k + p.id] = off + 1; } : null});
+  });
+  return cards.slice(0, Math.max(lim, cards.filter(function(c){ return c.quiet; }).length + 1));
+}
+function reflectBox(pl){
+  pl.notes = pl.notes || {}; var id = "rf-study-" + pl.id;
+  return h("label", {class:"f", for:id}, "What this study means for me", h("textarea", {id:id, value:pl.notes[pl.current] || "", placeholder:"One or two lines, in your own words. This is what moves the study from answers to application.", oninput:function(e){ pl.notes[pl.current] = e.target.value; save(); }}));
+}
+function cardsPanel(k){
+  var day = getDay(k), cards = todayCards(k);
+  var panel = h("div", {class:"panel"}, h("div", {class:"phead"}, h("h2", {text:"Suggested for today"}), h("span", {class:"small muted", text: day.capacity ? "Sized for a " + CAPS[day.capacity].name.toLowerCase() + " day" : "Shown for a steady day"})));
+  if(!cards.length){ panel.append(h("div", {class:"muted small", text:"Nothing more to suggest today. Rest counts."})); return panel; }
+  var list = h("div", {class:"scards"});
+  cards.forEach(function(c){
+    list.append(h("div", {class:"scard" + (c.quiet ? " quiet" : ""), style:"--pc:" + (c.p ? c.p.color : "var(--accent)")},
+      h("div", {class:"pk", text:c.kicker}), h("b", {text:c.title}), c.body ? h("div", {class:"small", text:c.body}) : null,
+      c.reflect ? reflectBox(c.reflect) : null,
+      h("div", {class:"row"}, c.actions.map(function(a, i){ return h("button", {class:"btn" + (i === 0 && !c.quiet ? " primary" : ""), type:"button", onclick:function(){ a[1](); save(); render(); }, text:a[0]}); }),
+        c.another ? h("button", {class:"btn", type:"button", onclick:function(){ c.another(); render(); }, text:"Another idea"}) : null,
+        h("button", {class:"linkbtn", type:"button", onclick:function(){ var d = ensureDay(k); d.hide = d.hide || {}; d.hide[c.key] = true; save(); render(); }, text:"Not now"}))));
+  });
+  panel.append(list);
+  return panel;
+}
+
+/* ---------- render ---------- */
+function render(){
+  var app = document.getElementById("app");
+  var sy = window.scrollY;
+  app.style.minHeight = app.offsetHeight + "px";
+  app.textContent = "";
+  setTimeout(function(){ app.style.minHeight = ""; window.scrollTo(0, sy); }, 0);
+  var tab = current();
+  var hr = new Date().getHours();
+  var greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  statusEl = h("span", {class:"status", role:"status", text:statusText});
+  var wrap = h("div", {class:"wrap"},
+    h("div", {class:"top"},
+      h("div", null, h("div", {class:"muted small", text:fmtDay(TODAY)}), h("h1", {text:greet+(state.name ? ", "+state.name : "")})),
+      statusEl),
+    h("nav", {class:"tabs", "aria-label":"Sections"}, TABS.map(function(t){ return h("a", {href:"#"+t[0], "aria-current": tab===t[0] ? "page" : null, text:t[1]}); }))
+  );
+  if(tab === "today") wrap.append(viewToday());
+  if(tab === "week") wrap.append(viewWeekPane());
+  if(tab === "library") wrap.append(viewLibrary());
+  if(tab === "money") wrap.append(viewMoney());
+  if(tab === "patterns") wrap.append(viewPatterns());
+  if(tab === "setup") wrap.append(viewSetup());
+  app.append(wrap);
+}
+
+function capacityPicker(k){
+  var day = getDay(k);
+  return h("div", {class:"cap", role:"group", "aria-label":"Capacity"}, [1,2,3].map(function(c){
+    return h("button", {type:"button", "aria-pressed": String(day.capacity===c), onclick:function(){ var d=ensureDay(k); d.capacity = d.capacity===c ? 0 : c; save(); render(); }},
+      h("b", {text:CAPS[c].name}), h("span", {text:CAPS[c].text}));
+  }));
+}
+
+function ring(pct){
+  var svg = s("svg", {width:"64", height:"64", viewBox:"0 0 64 64", "aria-hidden":"true"});
+  var r = 26, c = 2*Math.PI*r;
+  svg.append(s("circle", {cx:"32", cy:"32", r:String(r), fill:"none", stroke:"var(--line)", "stroke-width":"7"}));
+  svg.append(s("circle", {cx:"32", cy:"32", r:String(r), fill:"none", stroke:"var(--accent)", "stroke-width":"7", "stroke-linecap":"round", "stroke-dasharray":(c*pct/100)+" "+c, transform:"rotate(-90 32 32)"}));
+  return svg;
+}
+
+var ideaOff = {};
+var WHEN = [["morning","Morning"],["day","During the day"],["evening","Evening"],["any","Any time"]];
+function dayNum(k){ return Math.round(parseKey(k).getTime() / 86400000); }
+function viewToday(){
+  var k = viewDay, day = getDay(k), plan = planFor(k), sc = scoreFor(k), m = mondayOf(k);
+  var label = k === TODAY ? "Today" : k === addDays(TODAY,-1) ? "Yesterday" : fmtDay(k, {weekday:"long", day:"numeric", month:"short"});
+  var tmpl = state.week[wdIndex(k)];
+  var frag = document.createDocumentFragment();
+  frag.append(h("div", {class:"daynav"},
+    h("button", {class:"btn", type:"button", onclick:function(){ viewDay = addDays(viewDay,-1); render(); }, text:"Previous day"}),
+    h("h2", {text:label}),
+    h("button", {class:"btn", type:"button", disabled: k >= TODAY, onclick:function(){ if(viewDay < TODAY){ viewDay = addDays(viewDay,1); render(); } }, text:"Next day"}),
+    k !== TODAY ? h("button", {class:"btn", type:"button", onclick:function(){ viewDay = TODAY; render(); }, text:"Back to today"}) : null,
+    tmpl.label ? h("span", {class:"chip", text:tmpl.label}) : null,
+    h("span", {class:"chip quiet", text:MODES[getWeek(m).mode].name+" week"})
+  ));
+  var dt = dayType(k);
+  frag.append(h("div", {class:"two"},
+    h("div", null, h("h3", {text:"How much do you have today?", style:"margin-bottom:8px"}), capacityPicker(k)),
+    h("div", null, h("h3", {text:"What kind of day is it?", style:"margin-bottom:8px"}),
+      h("div", {class:"cap", role:"group", "aria-label":"Kind of day"}, [["normal","Normal","Your usual plan for "+DAYNAMES[wdIndex(k)]],["light","Lighter","Floors only, rest first"],["off","Day off","Work areas pause"]].map(function(o){
+        return h("button", {type:"button", "aria-pressed":String(dt === o[0]), onclick:function(){ var d = ensureDay(k); var def = tmpl.light ? "light" : "normal"; d.type = o[0] === def ? "" : o[0]; save(); render(); }}, h("b", {text:o[1]}), h("span", {text:o[2]}));
+      })))));
+
+  var sugg = suggestions(k);
+  var scorePanel = h("div", {class:"panel score"});
+  if(sc){
+    scorePanel.append(ring(sc.pct), h("div", null,
+      h("div", {class:"big", text:sc.pct+"%"}),
+      h("div", {class:"muted small", text:"of today's plan · "+sc.kept+" of "+sc.applicable+" areas touched"+(sc.extra?" · +"+sc.extra+" beyond plan":"")})));
+    if(sc.pct >= 100) scorePanel.append(h("span", {class:"chip good", text:"Plan met"}));
+  } else {
+    scorePanel.append(h("div", {class:"muted", text:"Choose how much you have today, and your plan appears below."}));
+  }
+  frag.append(cardsPanel(k));
+  var suggPanel = h("div", {class:"panel"}, h("h3", {text:"Notes on your week", style:"margin-bottom:10px"}),
+    sugg.length ? h("div", {class:"sugg"}, sugg.map(function(x){
+      return h("div", {class:"item"}, h("b", {text:x.t}), h("span", {class:"small", text:x.b}),
+        x.act ? h("div", null, h("button", {class:"btn", type:"button", onclick:x.act.fn, text:x.act.label})) : null);
+    })) : h("div", {class:"muted small", text:"Nothing pressing. Follow the suggestions in each area below."}));
+  frag.append(h("div", {class:"two"}, h("div", {style:"display:grid;gap:14px;align-content:start"}, scorePanel, reflection(k)), suggPanel));
+
+  var order = plan ? plan._order.slice() : state.pillars.map(function(p){ return p.id; });
+  var active = order.map(pillarById).filter(function(p){ return p && applies(p,k); });
+  var resting = state.pillars.filter(function(p){ return !applies(p,k); });
+  var grouped = active.some(function(p){ return p.when !== active[0].when; });
+  var sec = h("div", {style:"display:grid;gap:16px"});
+  if(grouped){
+    WHEN.forEach(function(w){
+      var ps = active.filter(function(p){ return (p.when || "any") === w[0]; });
+      if(!ps.length) return;
+      sec.append(h("div", null, h("h3", {text:w[1], style:"margin-bottom:8px"}), h("div", {class:"grid"}, ps.map(function(p){ return pillarCard(p, k, plan ? plan[p.id] : null); }))));
+    });
+  } else {
+    sec.append(h("div", null, h("h3", {text:"Log anything else", style:"margin-bottom:8px"}), h("div", {class:"grid"}, active.map(function(p){ return pillarCard(p, k, plan ? plan[p.id] : null); }))));
+  }
+  if(resting.length){
+    sec.append(h("details", {class:"resting"}, h("summary", {text:"Not today ("+resting.length+")"}),
+      h("div", {class:"grid", style:"margin-top:10px"}, resting.map(function(p){ return pillarCard(p, k, null); }))));
+  }
+  frag.append(sec);
+  return frag;
+}
+
+function pillarCard(p, k, r){
+  var day = getDay(k), done = day.done[p.id] || 0, m = mondayOf(k);
+  var keptWeek = keptIn(p, weekDays(m).filter(function(x){ return x <= TODAY; })), t = target(p, m);
+  var on = applies(p,k);
+  var chip = null;
+  if(!on) chip = h("span", {class:"chip quiet", text:whyNot(p,k)});
+  else if(r && r.reason){
+    var cls = /met/.test(r.reason) ? "chip good" : /Low day|Lighter/.test(r.reason) ? "chip" : "chip warn";
+    chip = h("span", {class:cls, text:r.reason});
+  }
+  var sugTier = r ? r.tier : 0;
+  var ideaTier = sugTier || (done ? done : 2);
+  var ideas = (p.ideas && p.ideas[String(ideaTier)]) || [];
+  var idea = null;
+  if(on && ideas.length){
+    var off = ideaOff[k + p.id] || 0;
+    var txt = ideas[(dayNum(k) + off) % ideas.length];
+    idea = h("div", {class:"idea"}, h("span", {class:"small muted", text:"Idea for "+TIERS[ideaTier].toLowerCase()+": "}), h("span", {class:"small", text:txt}),
+      ideas.length > 1 ? h("button", {class:"linkbtn", type:"button", onclick:function(){ ideaOff[k + p.id] = off + 1; render(); }, text:"Another idea"}) : null);
+  }
+  var skipped = day.skip && day.skip[p.id];
+  return h("div", {class:"pillar" + (on ? "" : " off"), style:"--pc:"+p.color},
+    h("div", {class:"phead"}, h("h3", {text:p.name}), t ? h("span", {class:"small muted num", text:keptWeek+" of "+t+" this week"}) : null),
+    chip ? h("div", null, chip) : null,
+    on ? idea : null,
+    on ? h("div", {class:"tiers"}, [1,2,3].map(function(tier){
+      var txt = p[["","floor","standard","stretch"][tier]];
+      var suggested = sugTier === tier;
+      return h("button", {type:"button", class:"tier"+(done===tier?" done":"")+(suggested&&done!==tier?" suggested":""), "aria-pressed":String(done===tier),
+        onclick:function(){ var d=ensureDay(k); if(d.done[p.id]===tier) delete d.done[p.id]; else d.done[p.id]=tier; save(); render(); }},
+        h("span", {class:"lbl", text:TIERS[tier]}), h("span", {text:txt}),
+        suggested ? h("span", {class:"sug", text: done>=tier ? "Suggested · done" : "Suggested for today"}) : null);
+    })) : null,
+    on && r && r.tier === 0 ? h("div", {class:"small muted", text:"Optional today. Your weekly target is covered, or it is a lighter day."}) : null,
+    scheduled(p,k) && !(dayType(k) === "off" && p.pause) && !done ? h("div", null, h("button", {class:"linkbtn", type:"button", onclick:function(){ var d = ensureDay(k); if(skipped) delete d.skip[p.id]; else d.skip[p.id] = true; save(); render(); }, text: skipped ? "Undo: bring back to today" : "Not today: move to another day"})) : null
+  );
+}
+
+function reflection(k){
+  var day = getDay(k);
+  function field(key, label, ph){
+    var id = "f-"+key+"-"+k;
+    return h("label", {class:"f", for:id}, label, h("input", {type:"text", id:id, value:day[key]||"", placeholder:ph, oninput:function(e){ ensureDay(k)[key] = e.target.value; save(); }}));
+  }
+  return h("div", {class:"panel", style:"display:grid;gap:10px"},
+    h("h3", {text:"Two-line reflection"}),
+    field("win", "One win today", "Even a small one"),
+    field("block", "What got in the way?", "Meetings overran, poor sleep, a hard conversation..."));
+}
+
+function viewWeekPane(){
+  var m = viewWeek, wk = getWeek(m), days = weekDays(m);
+  var frag = document.createDocumentFragment();
+  var end = addDays(m,6);
+  frag.append(h("div", {class:"daynav"},
+    h("button", {class:"btn", type:"button", onclick:function(){ viewWeek = addDays(viewWeek,-7); render(); }, text:"Previous week"}),
+    h("h2", {text:"Week of "+fmtDay(m,{day:"numeric", month:"long"})}),
+    h("button", {class:"btn", type:"button", disabled: m > mondayOf(TODAY), onclick:function(){ viewWeek = addDays(viewWeek,7); render(); }, text:"Next week"}),
+    m !== mondayOf(TODAY) ? h("button", {class:"btn", type:"button", onclick:function(){ viewWeek = mondayOf(TODAY); render(); }, text:"This week"}) : null));
+
+  frag.append(h("div", null, h("h3", {text:"Week mode", style:"margin-bottom:8px"}),
+    h("div", {class:"modes", role:"group", "aria-label":"Week mode"}, Object.keys(MODES).map(function(id){
+      return h("button", {type:"button", "aria-pressed":String(wk.mode===id), onclick:function(){ ensureWeek(m).mode=id; state.defaultMode=id; save(); render(); }},
+        h("b", {text:MODES[id].name}), h("span", {text:MODES[id].text}));
+    }))));
+
+  var past = days.filter(function(x){ return x <= TODAY; });
+  var prog = h("div", {class:"panel", style:"display:grid;gap:12px"}, h("h3", {text:"Progress against this week's targets"}));
+  state.pillars.forEach(function(p){
+    var kept = keptIn(p, past), t = target(p, m), pct = Math.min(100, Math.round(100*kept/t));
+    prog.append(h("div", {class:"prow", style:"--pc:"+p.color}, h("span", {text:p.name}), h("div", {class:"bar", role:"img", "aria-label":kept+" of "+t}, h("i", {style:"width:"+pct+"%"})), h("span", {class:"num small", text:kept+" / "+t})));
+  });
+
+  var big = h("div", {class:"panel", style:"display:grid;gap:10px"}, h("h3", {text:"Big three for the week"}), h("div", {class:"small muted", text:"Across work, business and home. If only these happen, the week counts."}));
+  var b3 = h("div", {class:"big3"});
+  wk.big3.forEach(function(item, i){
+    var id = "b3-"+m+"-"+i;
+    b3.append(h("div", {class:"row"},
+      h("input", {type:"checkbox", "aria-label":"Done", checked:item.d, onchange:function(e){ ensureWeek(m).big3[i].d = e.target.checked; save(); }}),
+      h("input", {type:"text", id:id, "aria-label":"Priority "+(i+1), value:item.t, placeholder:["e.g. Finish the report draft","e.g. Website page live","e.g. Family film night"][i], oninput:function(e){ ensureWeek(m).big3[i].t = e.target.value; save(); }})));
+  });
+  big.append(b3);
+  frag.append(h("div", {class:"two"}, prog, big));
+
+  var table = h("table", null);
+  table.append(h("thead", null, h("tr", null, h("th", {text:"Area"}), days.map(function(d){ var lb = state.week[wdIndex(d)].label; return h("th", null, fmtDay(d,{weekday:"short"})+" "+parseKey(d).getDate(), lb ? h("div", {class:"small muted", style:"font-weight:400", text:lb}) : null); }))));
+  var tb = h("tbody");
+  tb.append(h("tr", null, h("td", {class:"muted", text:"Capacity"}), days.map(function(d){ var c = getDay(d).capacity; return h("td", {class:"small", text: c ? CAPS[c].name : "·"}); })));
+  state.pillars.forEach(function(p){
+    tb.append(h("tr", null, h("td", {text:p.name}), days.map(function(d){
+      var v = getDay(d).done[p.id] || 0;
+      var st = v ? "background:"+p.color+";border-color:"+p.color+";opacity:"+(0.45+0.18*v) : (!applies(p,d) ? "border-style:dotted" : "");
+      return h("td", null, h("span", {class:"dot", style:st, role:"img", "aria-label": v ? TIERS[v] : "Not done"}));
+    })));
+  });
+  table.append(tb);
+  frag.append(h("div", {class:"panel weekgrid"}, h("h3", {text:"The week at a glance", style:"margin-bottom:8px"}), table,
+    h("div", {class:"legend", style:"margin-top:8px"}, h("span", {text:"Darker dot = higher tier"}), h("span", {text:"Dotted = not scheduled"}))));
+
+  function rv(key, label, ph){
+    var id = "rv-"+key+"-"+m;
+    return h("label", {class:"f", for:id}, label, h("textarea", {id:id, placeholder:ph, value:wk.review[key]||"", oninput:function(e){ ensureWeek(m).review[key] = e.target.value; save(); }}));
+  }
+  frag.append(h("div", {class:"panel", style:"display:grid;gap:12px"}, h("h3", {text:"Weekly review"}),
+    h("div", {class:"grid"}, rv("energy","What gave me energy?","Moments, people, kinds of work"), rv("drain","What drained me?","Be specific: the meeting, the task, the time of day"), rv("change","One thing to change next week","Small and concrete"))));
+  return frag;
+}
+
+function last(n){ var a=[]; for(var i=n-1;i>=0;i--) a.push(addDays(TODAY,-i)); return a; }
+
+function viewPatterns(){
+  var frag = document.createDocumentFragment();
+  var keys = last(28);
+  var checked = Object.keys(state.days).filter(function(k){ return state.days[k].capacity; }).sort();
+  frag.append(h("div", {class:"note", text:"Patterns build from your check-ins. You have "+checked.length+" so far. Most insights appear after five, weekday patterns after ten."}));
+
+  /* momentum chart */
+  var box = h("div", {class:"chartbox"});
+  var W=700, H=210, L=34, R=10, T=12, B=26, iw=W-L-R, ih=H-T-B, bw=iw/keys.length;
+  var svg = s("svg", {width:"100%", viewBox:"0 0 "+W+" "+H, role:"img", "aria-label":"Capacity and plan completion over the last 28 days"});
+  [0,50,100].forEach(function(v){ var y=T+ih-ih*v/100; svg.append(s("line",{x1:L,x2:W-R,y1:y,y2:y,stroke:"var(--line)","stroke-width":"1"})); var t=s("text",{x:L-6,y:y+4,"text-anchor":"end","font-size":"11",fill:"var(--muted)"}); t.textContent=v+"%"; svg.append(t); });
+  var pts = [];
+  var tip = h("div", {class:"tip"});
+  keys.forEach(function(k,i){
+    var d = getDay(k), sc = scoreFor(k);
+    var x = L + i*bw;
+    if(d.capacity){ var bh = ih*d.capacity/3*0.9; svg.append(s("rect",{x:x+bw*0.18,y:T+ih-bh,width:bw*0.64,height:bh,rx:"2",fill:"var(--accent-soft)"})); }
+    if(sc) pts.push([x+bw/2, T+ih-ih*Math.min(100,sc.pct)/100, k, sc.pct, d.capacity]);
+    if(i % 7 === 0 || i === keys.length-1){ var t=s("text",{x:x+bw/2,y:H-8,"text-anchor":"middle","font-size":"11",fill:"var(--muted)"}); t.textContent=fmtDay(k,{day:"numeric",month:"short"}); svg.append(t); }
+    var hit = s("rect",{x:x,y:T,width:bw,height:ih,fill:"transparent"});
+    hit.addEventListener("mouseenter", function(){
+      tip.textContent = fmtDay(k,{weekday:"short",day:"numeric",month:"short"})+": "+(d.capacity ? CAPS[d.capacity].name+" capacity, "+(sc?sc.pct:0)+"% of plan" : "no check-in");
+      tip.style.display = "block";
+      var bx = box.clientWidth, px = (x+bw/2)/W*bx;
+      tip.style.left = Math.max(0, Math.min(bx - tip.offsetWidth, px - tip.offsetWidth/2)) + "px"; tip.style.top = "0px";
+    });
+    hit.addEventListener("mouseleave", function(){ tip.style.display = "none"; });
+    svg.append(hit);
+  });
+  if(pts.length > 1){ svg.append(s("polyline",{points:pts.map(function(p){return p[0]+","+p[1];}).join(" "),fill:"none",stroke:"var(--accent)","stroke-width":"2.5","stroke-linejoin":"round","pointer-events":"none"})); }
+  pts.forEach(function(p,i){ svg.append(s("circle",{cx:p[0],cy:p[1],r: i===pts.length-1 ? "5" : "3",fill:"var(--accent)","pointer-events":"none"})); });
+  box.append(svg, tip);
+  frag.append(h("div", {class:"panel"}, h("h3", {text:"Momentum: last 28 days"}),
+    h("div", {class:"legend", style:"margin:6px 0 8px"}, h("span", null, h("i", {style:"background:var(--accent-soft)"}), "Capacity (Low, Steady, Strong)"), h("span", null, h("i", {style:"background:var(--accent)"}), "Share of that day's plan met")),
+    box));
+
+  /* heatmap */
+  var heat = h("div", {class:"heat", style:"grid-template-columns:minmax(90px,150px) repeat("+keys.length+", minmax(7px,1fr))"});
+  state.pillars.forEach(function(p){
+    heat.append(h("div", {class:"rl", text:p.name}));
+    keys.forEach(function(k){
+      var v = getDay(k).done[p.id] || 0;
+      heat.append(h("div", {class:"cell", style: v ? "background:"+p.color+";opacity:"+(0.35+0.21*v) : "background:var(--line);opacity:"+(applies(p,k)?0.7:0.3)}));
+    });
+  });
+  frag.append(h("div", {class:"panel weekgrid"}, h("h3", {text:"Consistency by area", style:"margin-bottom:10px"}), heat,
+    h("div", {class:"legend", style:"margin-top:8px"}, h("span", {text:"Each square is a day, oldest on the left. Darker means a higher tier."}))));
+
+  /* insights */
+  var ins = insights(checked);
+  frag.append(h("div", {class:"two"},
+    h("div", {class:"panel"}, h("h3", {text:"What the data says", style:"margin-bottom:10px"}),
+      ins.length ? h("ul", {class:"insights"}, ins.map(function(x){ return h("li", null, h("b", {text:x[0]+" "}), x[1]); })) : h("div", {class:"muted small", text:"Check in for a few more days and insights will appear here."})),
+    obstacles(checked)));
+  frag.append(strengthsPanel(), feedbackPanel());
+  return frag;
+}
+
+function insights(checked){
+  var out = [];
+  if(checked.length < 5) return out;
+  var recent = checked.slice(-28);
+  var rates = state.pillars.map(function(p){
+    var app = recent.filter(function(k){ return applies(p,k); });
+    var n = app.filter(function(k){ return (state.days[k].done[p.id]||0) > 0; }).length;
+    return {p:p, rate: app.length ? n/app.length : 0};
+  }).sort(function(a,b){ return b.rate-a.rate; });
+  if(rates.length){
+    out.push(["Strongest:", rates[0].p.name+", kept on "+Math.round(rates[0].rate*100)+"% of check-in days."]);
+    var w = rates[rates.length-1];
+    out.push(["Needs protecting:", w.p.name+", kept on "+Math.round(w.rate*100)+"% of days. Try attaching its floor to something you already do daily."]);
+  }
+  var low = recent.filter(function(k){ return state.days[k].capacity === 1; });
+  if(low.length >= 2){
+    var lp = Math.round(low.reduce(function(a,k){ return a + scoreFor(k).pct; }, 0) / low.length);
+    out.push(["Low days:", "you met "+lp+"% of the reduced plan on average across "+low.length+" low days. "+(lp >= 70 ? "The floors are working." : "Consider making the floors even smaller.")]);
+  }
+  var strong = recent.filter(function(k){ return state.days[k].capacity === 3; });
+  if(strong.length >= 2){
+    var sp = Math.round(strong.reduce(function(a,k){ return a + scoreFor(k).pct; }, 0) / strong.length);
+    if(sp < 70) out.push(["Strong days:", "you met "+sp+"% of the plan. You may be rating capacity higher than the day allows, or the stretch tiers are too big."]);
+  }
+  var tiers=[0,0,0,0];
+  recent.forEach(function(k){ var d=state.days[k].done; Object.keys(d).forEach(function(id){ tiers[d[id]]++; }); });
+  var tot = tiers[1]+tiers[2]+tiers[3];
+  if(tot >= 10) out.push(["Tier mix:", Math.round(100*tiers[1]/tot)+"% floor, "+Math.round(100*tiers[2]/tot)+"% standard, "+Math.round(100*tiers[3]/tot)+"% stretch."+(tiers[3]===0?" No stretch yet: on your next Strong day, pick one.":"")]);
+  if(checked.length >= 10){
+    var sums=[0,0,0,0,0,0,0], cnt=[0,0,0,0,0,0,0];
+    checked.forEach(function(k){ var i=wdIndex(k); sums[i]+=state.days[k].capacity; cnt[i]++; });
+    var avg = sums.map(function(v,i){ return cnt[i]>=2 ? v/cnt[i] : null; });
+    var hi=-1, lo=-1;
+    avg.forEach(function(v,i){ if(v==null) return; if(hi<0||v>avg[hi]) hi=i; if(lo<0||v<avg[lo]) lo=i; });
+    if(hi>=0 && lo>=0 && hi!==lo) out.push(["Weekly rhythm:", DAYNAMES[hi]+"s are your highest-capacity days ("+avg[hi].toFixed(1)+"/3), "+DAYNAMES[lo]+"s the lowest ("+avg[lo].toFixed(1)+"/3). Put deep work on the first and lighter tasks on the second."]);
+  }
+  return out;
+}
+
+function obstacles(checked){
+  var items = checked.slice().reverse().filter(function(k){ return state.days[k].block; }).slice(0,6);
+  var wins = checked.slice().reverse().filter(function(k){ return state.days[k].win; }).slice(0,6);
+  function list(arr, key){ return arr.length ? h("ul", {class:"insights"}, arr.map(function(k){ return h("li", {class:"small"}, h("b", {text:fmtDay(k,{weekday:"short",day:"numeric",month:"short"})+": "}), state.days[k][key]); })) : h("div", {class:"muted small", text:"Nothing logged yet."}); }
+  return h("div", {class:"panel", style:"display:grid;gap:12px;align-content:start"},
+    h("h3", {text:"What got in the way, recently"}), list(items, "block"),
+    h("h3", {text:"Recent wins"}), list(wins, "win"));
+}
+
+var confirmReset = false;
+function viewSetup(){
+  var frag = document.createDocumentFragment();
+  var rows = h("div", {class:"weekset"});
+  state.week.forEach(function(w, i){
+    rows.append(h("div", {class:"wrow"},
+      h("b", {text:DAYNAMES[i]}),
+      h("input", {type:"text", id:"wk-"+i, "aria-label":DAYNAMES[i]+" label", value:w.label, placeholder:["e.g. Office day","e.g. Work from home","e.g. Placement","e.g. Work from home","e.g. Short day","e.g. Family day","e.g. Church and rest"][i], oninput:function(e){ w.label = e.target.value; save(); }}),
+      h("label", {class:"checks small"}, h("input", {type:"checkbox", checked:w.light, onchange:function(e){ w.light = e.target.checked; save(); }}), "Lighter day")));
+  });
+  frag.append(h("div", {class:"panel", style:"display:grid;gap:12px"}, h("h2", {text:"My week"}),
+    h("div", {class:"small muted", text:"Name each day so you recognise it, and tick the days that are always heavy (an office day with a commute, a placement evening). On a lighter day the plan asks only for floors and puts rest first. You can still change any single day on the Today screen."}),
+    h("label", {class:"f", for:"s-name", style:"max-width:320px"}, "Your first name (optional, stays on this device)", h("input", {type:"text", id:"s-name", value:state.name, oninput:function(e){ state.name = e.target.value.trim(); save(); }, onchange:render})),
+    rows));
+
+  frag.append(h("div", {class:"note", text:"Shape each area to fit your life. Choose the days it belongs to and how many of those days you aim for. Keep floors genuinely small: something you could do on your worst day in under ten minutes."}));
+  var list = h("div", {style:"display:grid;gap:12px"});
+  state.pillars.forEach(function(p, i){
+    function tf(key, label){ var id="p-"+p.id+"-"+key; return h("label", {class:"f", for:id}, label, h("input", {type:"text", id:id, value:p[key], oninput:function(e){ p[key]=e.target.value; save(); }})); }
+    var tid = "p-"+p.id+"-target", cid = "p-"+p.id+"-colour", wid = "p-"+p.id+"-when";
+    var avail = p.days.filter(Boolean).length;
+    function ideaBox(tier){ var id = "p-"+p.id+"-ideas"+tier; return h("label", {class:"f", for:id}, TIERS[tier]+" ideas (one per line)", h("textarea", {id:id, value:((p.ideas && p.ideas[String(tier)]) || []).join("\n"), oninput:function(e){ p.ideas = p.ideas || {}; p.ideas[String(tier)] = e.target.value.split("\n").map(function(x){ return x.trim(); }).filter(Boolean); save(); }})); }
+    list.append(h("div", {class:"pedit", style:"--pc:"+p.color+";border-left:5px solid "+p.color},
+      h("div", {class:"r"}, tf("name","Area name"),
+        h("label", {class:"f", for:cid}, "Colour", h("select", {id:cid, onchange:function(e){ p.color=e.target.value; save(); render(); }}, COLOURS.map(function(c,ci){ var o=h("option",{value:c, text:["Gold","Rose","Blue","Purple","Teal","Green","Amber","Slate"][ci]}); if(c===p.color) o.selected=true; return o; }))),
+        h("label", {class:"f", for:wid}, "Usually done", h("select", {id:wid, onchange:function(e){ p.when=e.target.value; save(); }}, WHEN.map(function(o){ return h("option", {value:o[0], text:o[1], selected:p.when===o[0]}); })))),
+      h("div", {class:"r"},
+        h("div", null, h("div", {class:"f", style:"margin-bottom:4px", text:"Days it belongs to"}), dayToggles(p.days, function(di, on){ p.days[di] = on ? 1 : 0; if(p.target > p.days.filter(Boolean).length) p.target = Math.max(1, p.days.filter(Boolean).length); save(); render(); }, p.name+" days")),
+        h("label", {class:"f", for:tid}, "Aim for this many of those days", h("input", {type:"number", id:tid, min:"1", max:String(Math.max(1, avail)), value:Math.min(p.target, Math.max(1, avail)), oninput:function(e){ var v=Math.max(1,Math.min(Math.max(1, avail),parseInt(e.target.value,10)||1)); p.target=v; save(); }}))),
+      tf("floor","Floor (worst-day version)"), tf("standard","Standard"), tf("stretch","Stretch"),
+      h("details", null, h("summary", {text:"Ideas this area suggests"}), h("div", {style:"display:grid;gap:10px;margin-top:10px"}, ideaBox(1), ideaBox(2), ideaBox(3))),
+      h("div", {class:"checks"},
+        h("label", null, h("input", {type:"checkbox", checked:p.restorative, onchange:function(e){ p.restorative=e.target.checked; save(); }}), "Restorative (comes first on low and lighter days)"),
+        h("label", null, h("input", {type:"checkbox", checked:p.pause, onchange:function(e){ p.pause=e.target.checked; save(); }}), "Pause on days off and leave")),
+      h("div", {style:"display:flex;gap:8px;flex-wrap:wrap"},
+        h("button", {class:"btn", type:"button", disabled:i===0, onclick:function(){ var a=state.pillars; a.splice(i-1,0,a.splice(i,1)[0]); save(); render(); }, text:"Move up"}),
+        h("button", {class:"btn danger", type:"button", onclick:function(){ state.pillars.splice(i,1); save(); render(); }, text:"Remove area"}))
+    ));
+  });
+  frag.append(h("div", null, h("h2", {text:"Your areas", style:"margin-bottom:10px"}), list,
+    h("div", {style:"margin-top:12px"}, h("button", {class:"btn primary", type:"button", onclick:function(){
+      state.pillars.push({id:"a"+Date.now().toString(36), name:"New area", color:COLOURS[state.pillars.length % COLOURS.length], floor:"Smallest possible version", standard:"Normal version", stretch:"Ambitious version", target:3, days:[1,1,1,1,1,1,1], when:"any", restorative:false, pause:false, ideas:{"1":[],"2":[],"3":[]}}); save(); render();
+    }, text:"Add an area"}))));
+
+  var cats = h("div", {style:"display:grid;gap:8px"});
+  M.categories.forEach(function(c, i){
+    cats.append(h("div", {class:"form", style:"grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto auto"},
+      h("label", {class:"f", for:"c-n-"+i}, i===0?"Category":"", h("input", {type:"text", id:"c-n-"+i, "aria-label":"Category name", value:c.name, oninput:function(e){ c.name=e.target.value; save(); }})),
+      h("label", {class:"f", for:"c-b-"+i}, i===0?"Monthly budget (£)":"", h("input", {type:"number", id:"c-b-"+i, "aria-label":"Monthly budget for "+c.name, min:"0", step:"1", value:c.budget||"", oninput:function(e){ c.budget=Math.max(0, parseFloat(e.target.value)||0); save(); }})),
+      h("label", {class:"checks small", style:"padding-bottom:8px"}, h("input", {type:"checkbox", checked:c.biz, onchange:function(e){ c.biz=e.target.checked; save(); }}), "Business"),
+      h("button", {class:"x", type:"button", style:"margin-bottom:8px", "aria-label":"Remove category "+c.name, onclick:function(){ M.categories.splice(i,1); save(); render(); }, text:"Remove"})));
+  });
+  frag.append(h("div", {class:"panel", style:"display:grid;gap:10px"}, h("h3", {text:"Money categories and monthly budgets"}),
+    h("div", {class:"small muted", text:"Leave a budget blank if you only want to track that category. Tick Business for expenses that count against your business."}),
+    cats,
+    h("div", null, h("button", {class:"btn", type:"button", onclick:function(){ M.categories.push({id:"c"+Date.now().toString(36), name:"New category", budget:0, biz:false}); save(); render(); }, text:"Add a category"}))));
+
+  var copyMsg = h("span", {class:"small muted", text:restoreMsg}); restoreMsg = "";
+  var fileIn = h("input", {type:"file", accept:".json,application/json", style:"display:none", onchange:function(e){ if(e.target.files[0]) restoreBackup(e.target.files[0], copyMsg); }});
+  frag.append(h("div", {class:"panel", style:"display:grid;gap:10px"}, h("h3", {text:"Your data and privacy"}),
+    h("div", {class:"small", text:"Once it has loaded, this page sends nothing anywhere. Everything you enter is stored only in this browser on this device, and nobody else can see it. It does not sync between your phone and computer."}),
+    h("div", {class:"small muted", text:"Clearing your browsing data, or opening the file in a different browser, will show an empty dashboard. Download a backup weekly and keep it somewhere safe. Restore it here on any device."}),
+    h("div", {class:"small muted", text:Object.keys(state.days).length+" days, "+Object.keys(state.weeks).length+" weeks and "+M.tx.length+" transactions recorded. "+baseStatus().replace("Saved on this device · ","Backup status: ")+"."}),
+    h("div", {style:"display:flex;gap:8px;flex-wrap:wrap;align-items:center"},
+      h("button", {class:"btn primary", type:"button", onclick:downloadBackup, text:"Download backup"}),
+      h("button", {class:"btn", type:"button", onclick:function(){ fileIn.click(); }, text:"Restore from backup"}), fileIn,
+      confirmReset
+        ? [h("button", {class:"btn danger", type:"button", onclick:function(){ state.days={}; state.weeks={}; M.tx=[]; M.goals=[]; confirmReset=false; save(); render(); }, text:"Yes, clear everything I have logged"}), h("button", {class:"btn", type:"button", onclick:function(){ confirmReset=false; render(); }, text:"Cancel"})]
+        : h("button", {class:"btn danger", type:"button", onclick:function(){ confirmReset=true; render(); }, text:"Clear all history"}),
+      copyMsg)));
+  return frag;
+}
+
+/* ---------- boot ---------- */
+render();
+})();
+</script>
+</body>
+</html>
