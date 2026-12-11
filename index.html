@@ -805,9 +805,10 @@ function courseEditor(pl, panel){
     h("label", {class:"f", for:"cc-" + pl.id}, "Study you are on", h("input", {type:"number", id:"cc-" + pl.id, min:"1", value:Math.min(pl.current, pl.lessons + 1), oninput:function(e){ pl.current = Math.max(1, parseInt(e.target.value, 10) || 1); pl.step = 0; save(); }, onchange:render}))),
     h("div", {class:"prow", style:"--pc:var(--good)"}, h("span", {text:"Studies complete"}), h("div", {class:"bar"}, h("i", {style:"width:" + Math.round(100 * Math.min(pl.lessons, pl.current - 1) / pl.lessons) + "%"})), h("span", {class:"num small", text:Math.min(pl.lessons, pl.current - 1) + " / " + pl.lessons})),
     h("label", {class:"f", for:"cs-" + pl.id}, "Sittings for each study, in order (one per line)", h("textarea", {id:"cs-" + pl.id, style:"min-height:150px", value:(pl.steps || []).join("\n"), oninput:function(e){ pl.steps = e.target.value.split("\n"); if(pl.step >= stepsOf(pl).length) pl.step = 0; save(); }})),
-    h("div", {class:"small muted", text:"Today shows one sitting at a time, one a day, so each study spreads across the week. The last sitting asks what the study means for you, and those notes are kept below."}),
-    (function(){ var ks = Object.keys(pl.notes || {}).filter(function(n){ return pl.notes[n]; }).sort(function(a,b){ return a-b; });
-      return ks.length ? h("details", null, h("summary", {text:"My notes from each study (" + ks.length + ")"}), h("div", {class:"books"}, ks.map(function(n){ return h("div", {class:"book", style:"display:block"}, h("div", {class:"small muted", text:"Study " + n}), h("div", {class:"small", text:pl.notes[n]})); }))) : null; })());
+    h("div", {class:"small muted", text:"Today shows one sitting at a time, one a day, so each study spreads across the week. The last sitting asks what the study means for you, and those notes are kept below."}));
+  var notesEl = (function(){ var ks = Object.keys(pl.notes || {}).filter(function(n){ return pl.notes[n]; }).sort(function(a,b){ return a-b; });
+      return ks.length ? h("details", null, h("summary", {text:"My notes from each study (" + ks.length + ")"}), h("div", {class:"books"}, ks.map(function(n){ return h("div", {class:"book", style:"display:block"}, h("div", {class:"small muted", text:"Study " + n}), h("div", {class:"small", text:pl.notes[n]})); }))) : null; })();
+  if(notesEl) panel.append(notesEl);
 }
 function listEditor(pl, panel){
   pl.items = pl.items || [];
@@ -827,6 +828,13 @@ function listEditor(pl, panel){
     h("div", {class:"small muted", text:"Tap the status to move an item between To do, In progress and Done. Today suggests whatever is in progress first."}));
 }
 
+var DP_STEPS = [
+  "Pray first, then read the study's Introduction slowly. Make your memory card for this study",
+  "First question section: read each passage twice, with the verses before and after, before you write anything",
+  "Remaining question sections, the same way. Understanding first, answers second",
+  "Bible closed: write out the memory verse. Then check your answers against the Correct Answers",
+  "Read the Notes on the answers slowly, and look up the extra passages they mention",
+  "What this study means for me: write one or two lines below, and pray it in"];
 /* ---------- reading: shelf, one item on the go per stream ---------- */
 function RD(){ return state.reading; }
 function streamById(id){ return RD().streams.filter(function(s){ return s.id === id; })[0]; }
@@ -977,7 +985,17 @@ function viewLibrary(){
   var frag = document.createDocumentFragment();
   var secs = [["faith","Bible study"],["practice","Counselling practice"],["reading","Bookshelf"],["goals","Goals and 10k"]];
   frag.append(h("div", {class:"libnav", role:"group", "aria-label":"Library sections"}, secs.map(function(s){ return h("button", {type:"button", "aria-pressed":String(libSec === s[0]), onclick:function(){ libSec = s[0]; render(); }}, h("b", {text:s[1]})); })));
-  if(libSec === "faith") frag.append(viewGoals(["course"], false, "Bible study"));
+  if(libSec === "faith"){
+    frag.append(viewGoals(["course"], false, "Bible study"));
+    if(!state.plans.some(function(pl){ return pl.type === "course"; })){
+      var fp = (pillarById("faith") || state.pillars[0] || {}).id || "";
+      frag.append(h("div", {class:"panel", style:"display:grid;gap:10px"}, h("h3", {text:"Set up your study"}),
+        h("div", {class:"small muted", text:"If you have a personal setup file, restore it in Set up and your study appears here. Or set one up now."}),
+        h("div", {class:"row"},
+          h("button", {class:"btn primary", type:"button", onclick:function(){ state.plans.unshift({id:"g" + Date.now().toString(36), type:"course", pillar:fp, title:"Derek Prince Self-Study Bible Course", lessons:20, current:1, step:0, notes:{}, steps:DP_STEPS.slice()}); save(); render(); }, text:"Derek Prince Self-Study Bible Course (20 studies)"}),
+          h("button", {class:"btn", type:"button", onclick:function(){ state.plans.unshift({id:"g" + Date.now().toString(36), type:"course", pillar:fp, title:"My study course", lessons:12, current:1, step:0, notes:{}, steps:["Pray or pause before you start","Read the material slowly, with any questions closed","Note what stands out and what it means for you","Answer any questions from what you have read","What this means for me: one or two lines"]}); save(); render(); }, text:"A different course"}))));
+    }
+  }
   if(libSec === "practice") frag.append(viewPractice());
   if(libSec === "reading") frag.append(viewReading());
   if(libSec === "goals") frag.append(viewGoals(["run","custom","list"], true, "Goals"));
